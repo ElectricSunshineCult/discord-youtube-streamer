@@ -1,0 +1,75 @@
+{
+  "youtube": {
+    "stream_key": "YOUR_YOUTUBE_STREAM_KEY_HERE",
+    "rtmp_url": "rtmp://a.rtmp.youtube.com/live2/",
+    "stream_quality": "1080p60",
+    "video_codec": "libx264",
+    "audio_codec": "aac",
+    "max_bitrate": "6000k",
+    "buffer_size": "12000k"
+  },
+  "bot": {
+    "token": "YOUR_TELEGRAM_BOT_TOKEN_HERE",
+    "chat_id": "YOUR_CHAT_ID_HERE",
+    "allowed_users": [],
+    "webhook_url": ""
+  },
+  "stream": {
+    "target_duration_hours": 24,
+    "buffer_videos": 5,
+    "check_interval_seconds": 30,
+    "overlay_enabled": true,
+    "logo_position": "bottom-right",
+    "font_size": 24,
+    "now_playing_enabled": true,
+    "timestamp_enabled": true,
+    "loop_videos": true
+  },
+  "monitoring": {
+    "discord_webhook": "",
+    "discord_enabled": false,
+    "disk_space_threshold": 10,
+    "max_log_size": 100,
+    "health_check_interval": 60,
+    "error_threshold": 10,
+    "auto_restart": true,
+    "restart_delay": 30
+  },
+  "paths": {
+    "videos_dir": "./cached_videos",
+    "logs_dir": "./logs",
+    "temp_dir": "./temp",
+    "overlays_dir": "./overlays",
+    "scripts_dir": "./scripts"
+  },
+  "video_processing": {
+    "max_concurrent_downloads": 3,
+    "download_timeout": 300,
+    "preferred_format": "mp4",
+    "quality_priority": ["1080p60", "1080p30", "720p60", "720p30"],
+    "audio_quality": "192k",
+    "transcode_enabled": true
+  },
+  "playlist": {
+    "url": "https://www.youtube.com/watch?v=1kxx29S8tGM&list=PLnAweRQQBs3zcLjIfFUfWSc-_uslTbeBL&pp=gAQB0gcJCbAEOCosWNin",
+    "refresh_interval": 3600,
+    "auto_refresh": true,
+    "filter_keywords": [],
+    "min_duration": 30,
+    "max_duration": 7200
+  },
+  "security": {
+    "stream_key_encryption": false,
+    "rate_limiting": true,
+    "max_commands_per_minute": 10,
+    "ip_whitelist": [],
+    "require_auth_for_commands": false
+  },
+  "performance": {
+    "memory_limit_mb": 2048,
+    "cpu_limit_percent": 80,
+    "max_concurrent_streams": 1,
+    "buffer_size_mb": 100,
+    "cache_cleanup_interval": 3600
+  }
+}
