@@ -17,6 +17,7 @@ import re
 import time
 import aiohttp
 import yt_dlp
+import random
 from pathlib import Path
 import subprocess
 import threading
@@ -78,6 +79,24 @@ class VideoItem(Base):
     last_played = Column(DateTime)
     play_count = Column(Integer, default=0)
 
+class UserSubmission(Base):
+    __tablename__ = 'user_submissions'
+    
+    id = Column(String, primary_key=True)
+    guild_id = Column(String, index=True)
+    submitter_id = Column(String)
+    submitter_name = Column(String)
+    url = Column(String)
+    title = Column(String)
+    duration = Column(Integer)
+    thumbnail = Column(String)
+    status = Column(String, default='pending')  # pending, approved, rejected
+    submitted_at = Column(DateTime, default=datetime.utcnow)
+    reviewed_at = Column(DateTime)
+    reviewed_by = Column(String)
+    review_notes = Column(Text)
+    approved_for_playlist = Column(String)  # playlist name or ID
+
 @dataclass
 class DiscordPlaylistConfig:
     """Discord-specific playlist configuration"""
@@ -128,6 +147,11 @@ class DiscordMultiPlaylistStreamer:
         self.content_queues = {}  # content type -> videos
         self.last_content_play = {}  # content type -> last played time
         self.consecutive_count = {}  # content type -> consecutive count
+        
+        # User submissions
+        self.pending_submissions = {}  # guild_id -> list of submissions
+        self.submission_rates = {}  # user_id -> last submission time
+        self.submission_cooldown = 300  # 5 minutes cooldown between submissions
         
         # Database
         self.db_engine = create_engine("sqlite:///discord_streamer.db")
@@ -238,6 +262,17 @@ class DiscordMultiPlaylistStreamer:
                 "blacklist_users": [],
                 "rate_limit": 10,  # commands per minute
                 "require_in_voice": True
+            },
+            "submissions": {
+                "enabled": True,
+                "cooldown_minutes": 5,
+                "max_pending_per_user": 3,
+                "auto_approve": False,
+                "required_roles_for_approval": [],
+                "allow_url_submission": True,
+                "allow_search_submission": True,
+                "max_title_length": 100,
+                "require_title_for_url": True
             }
         }
         
@@ -649,6 +684,17 @@ class DiscordMultiPlaylistStreamer:
                 inline=False
             )
             
+            help_embed.add_field(
+                name="📝 Link Submissions",
+                value="`!submit <url/search>` - Submit YouTube link or search\n"
+                      "`!requests` - View your pending submissions\n"
+                      "`!submissions` - View all pending submissions (mod)\n"
+                      "`!approve <id> [playlist]` - Approve submission (mod)\n"
+                      "`!reject <id> [reason]` - Reject submission (mod)\n"
+                      "`!cancel <id>` - Cancel your submission",
+                inline=False
+            )
+            
             await ctx.send(embed=help_embed)
         
         @self.bot.command(name="nowplaying", aliases=["np"])
@@ -680,6 +726,357 @@ class DiscordMultiPlaylistStreamer:
             except Exception as e:
                 logger.error(f"Error showing now playing: {e}")
                 await ctx.send(f"❌ Failed to show now playing: {e}")
+        
+        @self.bot.command(name="submit", aliases=["add"])
+        async def submit_link(ctx, *, query: str):
+            """Submit a YouTube link or search term"""
+            try:
+                # Check if submissions are enabled
+                if not self.config['submissions'].get('enabled', True):
+                    await ctx.send("❌ Link submissions are currently disabled!")
+                    return
+                
+                # Check cooldown
+                user_id = str(ctx.author.id)
+                if user_id in self.submission_rates:
+                    time_since_last = time.time() - self.submission_rates[user_id]
+                    cooldown = self.config['submissions'].get('cooldown_minutes', 5) * 60
+                    if time_since_last < cooldown:
+                        remaining = int((cooldown - time_since_last) / 60)
+                        await ctx.send(f"❌ Please wait {remaining} more minutes before submitting another link!")
+                        return
+                
+                # Check pending submissions limit
+                guild_id = str(ctx.guild.id)
+                if guild_id not in self.pending_submissions:
+                    self.pending_submissions[guild_id] = []
+                
+                user_pending = [s for s in self.pending_submissions[guild_id] 
+                              if s['submitter_id'] == user_id and s['status'] == 'pending']
+                max_pending = self.config['submissions'].get('max_pending_per_user', 3)
+                
+                if len(user_pending) >= max_pending:
+                    await ctx.send(f"❌ You can only have {max_pending} pending submissions at once!")
+                    return
+                
+                # Process the submission
+                submission_id = str(int(time.time() * 1000))  # timestamp-based ID
+                
+                # Check if it's a URL or search query
+                if 'youtube.com' in query or 'youtu.be' in query:
+                    # It's a URL
+                    video_info = await self.search_youtube_video(query)
+                    if not video_info:
+                        await ctx.send("❌ Could not find that video! Please check the URL.")
+                        return
+                else:
+                    # It's a search query
+                    if not self.config['submissions'].get('allow_search_submission', True):
+                        await ctx.send("❌ Search submissions are not allowed! Please submit a direct YouTube URL.")
+                        return
+                    
+                    video_info = await self.search_youtube_video(query)
+                    if not video_info:
+                        await ctx.send("❌ Could not find any videos with that search term!")
+                        return
+                    
+                    # Extract just the title for search submissions
+                    video_info['url'] = query  # Store original search for later resolution
+                
+                # Create submission
+                submission = {
+                    'id': submission_id,
+                    'guild_id': guild_id,
+                    'submitter_id': user_id,
+                    'submitter_name': ctx.author.display_name,
+                    'url': video_info['url'],
+                    'title': video_info['title'][:self.config['submissions'].get('max_title_length', 100)],
+                    'duration': video_info['duration'],
+                    'thumbnail': video_info.get('thumbnail', ''),
+                    'status': 'pending',
+                    'submitted_at': datetime.utcnow(),
+                    'approved_for_playlist': None
+                }
+                
+                # Save to database
+                db_session = self.Session()
+                db_submission = UserSubmission(
+                    id=submission_id,
+                    guild_id=guild_id,
+                    submitter_id=user_id,
+                    submitter_name=ctx.author.display_name,
+                    url=video_info['url'],
+                    title=submission['title'],
+                    duration=video_info['duration'],
+                    thumbnail=video_info.get('thumbnail', ''),
+                    status='pending'
+                )
+                db_session.add(db_submission)
+                db_session.commit()
+                db_session.close()
+                
+                # Add to pending queue
+                self.pending_submissions[guild_id].append(submission)
+                
+                # Update submission rate
+                self.submission_rates[user_id] = time.time()
+                
+                # Send confirmation
+                auto_approve = self.config['submissions'].get('auto_approve', False)
+                if auto_approve:
+                    await self.auto_approve_submission(submission, ctx.guild)
+                    await ctx.send(f"✅ Link submitted and auto-approved: {submission['title']}")
+                else:
+                    await ctx.send(f"✅ Link submitted! **ID: {submission_id}**. Awaiting moderation approval.")
+                    
+                    # Notify moderators if any are online
+                    await self.notify_moderators_of_submission(ctx.guild, submission)
+                
+            except Exception as e:
+                logger.error(f"Error submitting link: {e}")
+                await ctx.send(f"❌ Failed to submit link: {e}")
+        
+        @self.bot.command(name="requests")
+        async def view_requests(ctx):
+            """View your pending submissions"""
+            try:
+                user_id = str(ctx.author.id)
+                guild_id = str(ctx.guild.id)
+                
+                if guild_id not in self.pending_submissions:
+                    await ctx.send("📝 You have no submissions!")
+                    return
+                
+                user_pending = [s for s in self.pending_submissions[guild_id] 
+                              if s['submitter_id'] == user_id and s['status'] == 'pending']
+                
+                if not user_pending:
+                    await ctx.send("📝 You have no pending submissions!")
+                    return
+                
+                embed = discord.Embed(
+                    title="📝 Your Pending Submissions",
+                    color=discord.Color.blue()
+                )
+                
+                for i, submission in enumerate(user_pending[:10]):  # Show max 10
+                    duration_str = f"{submission['duration']//60}:{submission['duration']%60:02d}" if submission['duration'] > 0 else "Unknown"
+                    embed.add_field(
+                        name=f"#{i+1} - {submission['title']}",
+                        value=f"ID: `{submission['id']}`\nDuration: {duration_str}\nStatus: Pending",
+                        inline=True
+                    )
+                
+                await ctx.send(embed=embed)
+                
+            except Exception as e:
+                logger.error(f"Error viewing requests: {e}")
+                await ctx.send(f"❌ Failed to view requests: {e}")
+        
+        @self.bot.command(name="submissions")
+        @commands.has_permissions(manage_guild=True)
+        async def view_all_submissions(ctx):
+            """View all pending submissions (moderators only)"""
+            try:
+                guild_id = str(ctx.guild.id)
+                
+                if guild_id not in self.pending_submissions:
+                    await ctx.send("📝 No pending submissions!")
+                    return
+                
+                pending_submissions = [s for s in self.pending_submissions[guild_id] 
+                                     if s['status'] == 'pending']
+                
+                if not pending_submissions:
+                    await ctx.send("📝 No pending submissions!")
+                    return
+                
+                embed = discord.Embed(
+                    title="📝 Pending Submissions",
+                    color=discord.Color.orange()
+                )
+                
+                for i, submission in enumerate(pending_submissions[:10]):  # Show max 10
+                    submitter = submission['submitter_name']
+                    duration_str = f"{submission['duration']//60}:{submission['duration']%60:02d}" if submission['duration'] > 0 else "Unknown"
+                    embed.add_field(
+                        name=f"#{i+1} - {submission['title']}",
+                        value=f"ID: `{submission['id']}`\nBy: {submitter}\nDuration: {duration_str}\n"
+                              f"Use `!approve {submission['id']}` or `!reject {submission['id']}`",
+                        inline=False
+                    )
+                
+                if len(pending_submissions) > 10:
+                    embed.set_footer(text=f"... and {len(pending_submissions) - 10} more submissions")
+                
+                await ctx.send(embed=embed)
+                
+            except Exception as e:
+                logger.error(f"Error viewing submissions: {e}")
+                await ctx.send(f"❌ Failed to view submissions: {e}")
+        
+        @self.bot.command(name="approve")
+        @commands.has_permissions(manage_guild=True)
+        async def approve_submission(ctx, submission_id: str, playlist_name: str = None):
+            """Approve a submission"""
+            try:
+                guild_id = str(ctx.guild.id)
+                
+                if guild_id not in self.pending_submissions:
+                    await ctx.send("❌ No submissions found!")
+                    return
+                
+                # Find submission
+                submission = None
+                for sub in self.pending_submissions[guild_id]:
+                    if sub['id'] == submission_id and sub['status'] == 'pending':
+                        submission = sub
+                        break
+                
+                if not submission:
+                    await ctx.send(f"❌ Submission `{submission_id}` not found or already processed!")
+                    return
+                
+                # Update submission
+                submission['status'] = 'approved'
+                submission['reviewed_at'] = datetime.utcnow()
+                submission['reviewed_by'] = ctx.author.display_name
+                submission['approved_for_playlist'] = playlist_name or 'default'
+                
+                # Update database
+                db_session = self.Session()
+                db_submission = db_session.query(UserSubmission).filter_by(id=submission_id).first()
+                if db_submission:
+                    db_submission.status = 'approved'
+                    db_submission.reviewed_at = datetime.utcnow()
+                    db_submission.reviewed_by = ctx.author.display_name
+                    db_submission.approved_for_playlist = playlist_name or 'default'
+                    db_session.commit()
+                db_session.close()
+                
+                # Add to content queue
+                video_info = {
+                    'title': submission['title'],
+                    'duration': submission['duration'],
+                    'url': submission['url'],
+                    'thumbnail': submission['thumbnail'],
+                    'video_id': f"user_submission_{submission_id}"
+                }
+                
+                playlist_key = submission['approved_for_playlist']
+                if playlist_key not in self.content_queues:
+                    self.content_queues[playlist_key] = []
+                self.content_queues[playlist_key].append(video_info)
+                
+                # Notify submitter
+                submitter = ctx.guild.get_member(int(submission['submitter_id']))
+                if submitter:
+                    try:
+                        await submitter.send(f"🎉 Your submission has been approved and added to the playlist: {submission['title']}")
+                    except:
+                        pass  # User might have DMs disabled
+                
+                await ctx.send(f"✅ Approved submission `{submission_id}`: {submission['title']}")
+                
+            except Exception as e:
+                logger.error(f"Error approving submission: {e}")
+                await ctx.send(f"❌ Failed to approve submission: {e}")
+        
+        @self.bot.command(name="reject")
+        @commands.has_permissions(manage_guild=True)
+        async def reject_submission(ctx, submission_id: str, *, reason: str = "No reason provided"):
+            """Reject a submission"""
+            try:
+                guild_id = str(ctx.guild.id)
+                
+                if guild_id not in self.pending_submissions:
+                    await ctx.send("❌ No submissions found!")
+                    return
+                
+                # Find submission
+                submission = None
+                for sub in self.pending_submissions[guild_id]:
+                    if sub['id'] == submission_id and sub['status'] == 'pending':
+                        submission = sub
+                        break
+                
+                if not submission:
+                    await ctx.send(f"❌ Submission `{submission_id}` not found or already processed!")
+                    return
+                
+                # Update submission
+                submission['status'] = 'rejected'
+                submission['reviewed_at'] = datetime.utcnow()
+                submission['reviewed_by'] = ctx.author.display_name
+                submission['review_notes'] = reason
+                
+                # Update database
+                db_session = self.Session()
+                db_submission = db_session.query(UserSubmission).filter_by(id=submission_id).first()
+                if db_submission:
+                    db_submission.status = 'rejected'
+                    db_submission.reviewed_at = datetime.utcnow()
+                    db_submission.reviewed_by = ctx.author.display_name
+                    db_submission.review_notes = reason
+                    db_session.commit()
+                db_session.close()
+                
+                # Notify submitter
+                submitter = ctx.guild.get_member(int(submission['submitter_id']))
+                if submitter:
+                    try:
+                        await submitter.send(f"❌ Your submission was rejected: {submission['title']}\nReason: {reason}")
+                    except:
+                        pass  # User might have DMs disabled
+                
+                await ctx.send(f"❌ Rejected submission `{submission_id}`: {submission['title']}")
+                
+            except Exception as e:
+                logger.error(f"Error rejecting submission: {e}")
+                await ctx.send(f"❌ Failed to reject submission: {e}")
+        
+        @self.bot.command(name="cancel")
+        async def cancel_submission(ctx, submission_id: str):
+            """Cancel your own submission"""
+            try:
+                user_id = str(ctx.author.id)
+                guild_id = str(ctx.guild.id)
+                
+                if guild_id not in self.pending_submissions:
+                    await ctx.send("❌ No submissions found!")
+                    return
+                
+                # Find submission
+                submission = None
+                for i, sub in enumerate(self.pending_submissions[guild_id]):
+                    if (sub['id'] == submission_id and 
+                        sub['submitter_id'] == user_id and 
+                        sub['status'] == 'pending'):
+                        submission = sub
+                        break
+                
+                if not submission:
+                    await ctx.send(f"❌ Submission `{submission_id}` not found or not yours!")
+                    return
+                
+                # Update submission
+                submission['status'] = 'cancelled'
+                submission['cancelled_at'] = datetime.utcnow()
+                submission['cancelled_by'] = ctx.author.display_name
+                
+                # Update database
+                db_session = self.Session()
+                db_submission = db_session.query(UserSubmission).filter_by(id=submission_id).first()
+                if db_submission:
+                    db_submission.status = 'cancelled'
+                    db_session.commit()
+                db_session.close()
+                
+                await ctx.send(f"✅ Cancelled submission `{submission_id}`: {submission['title']}")
+                
+            except Exception as e:
+                logger.error(f"Error cancelling submission: {e}")
+                await ctx.send(f"❌ Failed to cancel submission: {e}")
     
     async def handle_voice_join(self, member, channel):
         """Handle member joining voice channel"""
@@ -1091,6 +1488,102 @@ class DiscordMultiPlaylistStreamer:
         
         except Exception as e:
             logger.error(f"Error in auto-start streaming: {e}")
+    
+    async def auto_approve_submission(self, submission: Dict, guild):
+        """Automatically approve a submission"""
+        try:
+            submission['status'] = 'approved'
+            submission['reviewed_at'] = datetime.utcnow()
+            submission['reviewed_by'] = 'System'
+            submission['approved_for_playlist'] = 'default'
+            
+            # Add to content queue
+            video_info = {
+                'title': submission['title'],
+                'duration': submission['duration'],
+                'url': submission['url'],
+                'thumbnail': submission['thumbnail'],
+                'video_id': f"auto_approved_{submission['id']}"
+            }
+            
+            playlist_key = 'default'
+            if playlist_key not in self.content_queues:
+                self.content_queues[playlist_key] = []
+            self.content_queues[playlist_key].append(video_info)
+            
+            # Update database
+            db_session = self.Session()
+            db_submission = db_session.query(UserSubmission).filter_by(id=submission['id']).first()
+            if db_submission:
+                db_submission.status = 'approved'
+                db_submission.reviewed_at = datetime.utcnow()
+                db_submission.reviewed_by = 'System'
+                db_submission.approved_for_playlist = 'default'
+                db_session.commit()
+            db_session.close()
+            
+        except Exception as e:
+            logger.error(f"Error auto-approving submission: {e}")
+    
+    async def notify_moderators_of_submission(self, guild, submission: Dict):
+        """Notify online moderators of new submission"""
+        try:
+            # Find moderators (users with manage_guild permission)
+            moderators = []
+            for member in guild.members:
+                if member.guild_permissions.manage_guild and not member.bot:
+                    moderators.append(member)
+            
+            if not moderators:
+                return
+            
+            # Create notification embed
+            embed = discord.Embed(
+                title="📝 New Link Submission",
+                description=f"**{submission['title']}**",
+                color=discord.Color.blue()
+            )
+            embed.add_field(name="Submitted by", value=submission['submitter_name'])
+            embed.add_field(name="Submission ID", value=f"`{submission['id']}`")
+            
+            if submission['duration'] > 0:
+                duration_str = f"{submission['duration']//60}:{submission['duration']%60:02d}"
+                embed.add_field(name="Duration", value=duration_str)
+            
+            embed.add_field(name="Action", value="Use `!approve` or `!reject` to review")
+            
+            # Send notifications to online moderators
+            for moderator in moderators:
+                if moderator.status == discord.Status.online:
+                    try:
+                        await moderator.send(embed=embed)
+                    except:
+                        pass  # User might have DMs disabled
+                        
+        except Exception as e:
+            logger.error(f"Error notifying moderators: {e}")
+    
+    async def cleanup_old_submissions(self):
+        """Clean up old submissions (run periodically)"""
+        try:
+            cutoff_time = datetime.utcnow() - timedelta(days=7)  # Keep for 7 days
+            
+            db_session = self.Session()
+            old_submissions = db_session.query(UserSubmission).filter(
+                UserSubmission.submitted_at < cutoff_time,
+                UserSubmission.status.in_(['approved', 'rejected', 'cancelled'])
+            ).all()
+            
+            for submission in old_submissions:
+                db_session.delete(submission)
+            
+            db_session.commit()
+            db_session.close()
+            
+            logger.info(f"Cleaned up {len(old_submissions)} old submissions")
+            
+        except Exception as e:
+            logger.error(f"Error cleaning up submissions: {e}")
     
     def run_bot(self):
         """Run the Discord bot"""
