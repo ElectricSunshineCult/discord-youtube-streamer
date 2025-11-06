@@ -1,0 +1,269 @@
+{
+  "discord": {
+    "token": "YOUR_DISCORD_BOT_TOKEN_HERE",
+    "application_id": "YOUR_DISCORD_APPLICATION_ID",
+    "status": "online",
+    "activity": "🎬 Streaming YouTube Content",
+    "voice_settings": {
+      "auto_join": false,
+      "auto_leave": true,
+      "quality": "high",
+      "deafen": true,
+      "mute": false,
+      "region": "auto"
+    }
+  },
+  "youtube": {
+    "api_key": "",
+    "stream_key": "",
+    "playlist_configs": [
+      {
+        "name": "Main Content",
+        "playlist_id": "PLnAweRQQBs3zcLjIfFUfWSc-_uslTbeBL",
+        "content_type": "regular",
+        "priority": 5,
+        "min_interval_minutes": 0,
+        "max_consecutive": 5,
+        "weight": 3.0,
+        "enabled": true,
+        "voice_channel_id": "",
+        "auto_join": false
+      },
+      {
+        "name": "Advertisements",
+        "playlist_id": "",
+        "content_type": "advertisement",
+        "priority": 8,
+        "min_interval_minutes": 15,
+        "max_consecutive": 1,
+        "weight": 0.5,
+        "enabled": true,
+        "voice_channel_id": "",
+        "auto_join": false
+      },
+      {
+        "name": "Promotional Content",
+        "playlist_id": "",
+        "content_type": "promo",
+        "priority": 6,
+        "min_interval_minutes": 45,
+        "max_consecutive": 1,
+        "weight": 0.3,
+        "enabled": true,
+        "voice_channel_id": "",
+        "auto_join": false
+      }
+    ]
+  },
+  "streaming": {
+    "ffmpeg_path": "ffmpeg",
+    "audio_format": "pcm",
+    "audio_bitrate": "128k",
+    "sample_rate": 48000,
+    "channels": 2,
+    "frame_duration": 20,
+    "max_duration_seconds": 600
+  },
+  "scheduler": {
+    "auto_start": false,
+    "pre_roll_ad": true,
+    "mid_roll_frequency": 4,
+    "post_roll_ad": true,
+    "min_gap_between_ads_minutes": 10,
+    "adaptive_scheduling": true,
+    "shuffle_content": true,
+    "crossfade_enabled": true
+  },
+  "features": {
+    "rich_presence": true,
+    "now_playing": true,
+    "queue_display": true,
+    "member_notifications": true,
+    "auto_retry": true,
+    "quality_selection": true,
+    "auto_download": true,
+    "tts_announcements": false,
+    "vote_skip": false
+  },
+  "moderation": {
+    "required_roles": [],
+    "whitelist_users": [],
+    "blacklist_users": [],
+    "rate_limit": 10,
+    "require_in_voice": true,
+    "dj_role_required": false,
+    "max_queue_size": 100,
+    "skip_votes_required": 3
+  },
+  "voice_channels": {
+    "default_channel_id": "",
+    "welcome_channel_id": "",
+    "announcements_channel_id": "",
+    "auto_create_channels": false,
+    "channel_names": {
+      "music": "🎵 Music Stream",
+      "gaming": "🎮 Gaming Stream", 
+      "chat": "💬 Chat Stream",
+      "study": "📚 Study Stream"
+    }
+  },
+  "embed_settings": {
+    "color": 0x7289DA,
+    "thumbnail_url": "",
+    "footer_text": "Discord YouTube Streamer",
+    "footer_icon_url": "",
+    "request_timeout": 30
+  },
+  "notifications": {
+    "join_messages": true,
+    "leave_messages": true,
+    "track_change_messages": true,
+    "error_messages": true,
+    "queue_full_message": true,
+    "permission_denied_message": true
+  },
+  "audio_settings": {
+    "volume_default": 50,
+    "volume_max": 100,
+    "volume_min": 0,
+    "equalizer": {
+      "enabled": false,
+      "bands": {
+        "60Hz": 0,
+        "170Hz": 0,
+        "310Hz": 0,
+        "600Hz": 0,
+        "1kHz": 0,
+        "3kHz": 0,
+        "6kHz": 0,
+        "12kHz": 0,
+        "14kHz": 0,
+        "16kHz": 0
+      }
+    },
+    "filters": {
+      "bass_boost": false,
+      "treble_boost": false,
+      "nightcore": false,
+      "vaporwave": false,
+      "chipmunk": false,
+      "speed_up": false,
+      "slow_down": false
+    }
+  },
+  "search_settings": {
+    "max_results": 5,
+    "safe_search": false,
+    "search_timeout": 10,
+    "region": "US",
+    "language": "en"
+  },
+  "cache_settings": {
+    "enabled": true,
+    "max_size_mb": 512,
+    "max_age_hours": 24,
+    "clean_interval_hours": 6,
+    "download_preview": true,
+    "cache_audio": true,
+    "cache_metadata": true
+  },
+  "database": {
+    "sqlite_path": "discord_streamer.db",
+    "backup_enabled": true,
+    "backup_interval_hours": 24,
+    "backup_retention_days": 30,
+    "optimize_queries": true
+  },
+  "logging": {
+    "level": "INFO",
+    "file_logging": true,
+    "console_logging": true,
+    "max_file_size_mb": 100,
+    "backup_count": 5,
+    "log_format": "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  },
+  "web_interface": {
+    "enabled": false,
+    "host": "127.0.0.1",
+    "port": 8080,
+    "webhook_secret": "",
+    "dashboard_enabled": false,
+    "api_enabled": false
+  },
+  "performance": {
+    "max_concurrent_downloads": 3,
+    "download_timeout_seconds": 60,
+    "connection_timeout_seconds": 10,
+    "max_memory_usage_mb": 1024,
+    "garbage_collect_interval": 300,
+    "optimize_for_speed": true
+  },
+  "security": {
+    "token_encryption": false,
+    "rate_limiting": {
+      "enabled": true,
+      "requests_per_minute": 60,
+      "burst_limit": 10
+    },
+    "input_validation": true,
+    "command_whitelist": [],
+    "command_blacklist": []
+  },
+  "extensions": {
+    "music_cog": true,
+    "admin_cog": true,
+    "utility_cog": true,
+    "fun_cog": false,
+    "games_cog": false,
+    "custom_cogs": []
+  },
+  "external_apis": {
+    "spotify": {
+      "enabled": false,
+      "client_id": "",
+      "client_secret": ""
+    },
+    "lastfm": {
+      "enabled": false,
+      "api_key": "",
+      "api_secret": ""
+    },
+    "genius": {
+      "enabled": false,
+      "access_token": ""
+    },
+    "youtube_music": {
+      "enabled": false,
+      "credentials_file": ""
+    }
+  },
+  "localization": {
+    "default_language": "en",
+    "supported_languages": ["en", "es", "fr", "de", "it", "pt", "ru", "ja", "ko", "zh"],
+    "date_format": "%Y-%m-%d %H:%M:%S",
+    "time_format": "24h"
+  },
+  "analytics": {
+    "enabled": false,
+    "track_commands": true,
+    "track_playback": true,
+    "track_errors": true,
+    "export_data": false,
+    "data_retention_days": 90
+  },
+  "backup_settings": {
+    "auto_backup": false,
+    "backup_interval_hours": 168,
+    "backup_location": "backups/",
+    "max_backups": 10,
+    "compress_backups": true,
+    "encrypt_backups": false
+  },
+  "development": {
+    "debug_mode": false,
+    "test_guilds": [],
+    "dev_users": [],
+    "sentry_dsn": "",
+    "profiling_enabled": false
+  }
+}
