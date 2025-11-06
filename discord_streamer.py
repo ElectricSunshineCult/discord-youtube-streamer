@@ -96,6 +96,36 @@ class UserSubmission(Base):
     reviewed_by = Column(String)
     review_notes = Column(Text)
     approved_for_playlist = Column(String)  # playlist name or ID
+    votes = Column(Integer, default=0)  # community voting
+    voter_ids = Column(Text)  # JSON array of user IDs who voted
+    category = Column(String, default='general')  # submission category
+    quality_score = Column(Float, default=0.0)  # AI quality assessment
+    moderation_flags = Column(Text)  # JSON flags for moderation
+
+class SubmissionVote(Base):
+    __tablename__ = 'submission_votes'
+    
+    id = Column(String, primary_key=True)
+    submission_id = Column(String, index=True)
+    voter_id = Column(String)
+    voter_name = Column(String)
+    vote_type = Column(String)  # upvote, downvote
+    voted_at = Column(DateTime, default=datetime.utcnow)
+
+class BotHealth(Base):
+    __tablename__ = 'bot_health'
+    
+    id = Column(String, primary_key=True)
+    guild_id = Column(String, index=True)
+    uptime = Column(Float)
+    total_commands = Column(Integer, default=0)
+    total_submissions = Column(Integer, default=0)
+    total_videos_streamed = Column(Integer, default=0)
+    errors_count = Column(Integer, default=0)
+    last_error = Column(Text)
+    memory_usage = Column(Float)
+    cpu_usage = Column(Float)
+    recorded_at = Column(DateTime, default=datetime.utcnow)
 
 @dataclass
 class DiscordPlaylistConfig:
@@ -153,6 +183,12 @@ class DiscordMultiPlaylistStreamer:
         self.submission_rates = {}  # user_id -> last submission time
         self.submission_cooldown = 300  # 5 minutes cooldown between submissions
         
+        # Enhanced features
+        self.cache = {}  # Simple in-memory cache
+        self.command_stats = {}  # command usage statistics
+        self.health_monitor = {}  # guild_id -> health data
+        self.rate_limiters = {}  # per-user rate limiting
+        
         # Database
         self.db_engine = create_engine("sqlite:///discord_streamer.db")
         Base.metadata.create_all(self.db_engine)
@@ -172,6 +208,92 @@ class DiscordMultiPlaylistStreamer:
         
         self.setup_bot_events()
         self.setup_bot_commands()
+        self.setup_ui_components()
+    
+    def setup_ui_components(self):
+        """Setup interactive UI components"""
+        
+        # Submission Modal
+        class SubmissionModal(discord.ui.Modal, title="Submit YouTube Link"):
+            link_input = discord.ui.TextInput(
+                label="YouTube URL or Search",
+                placeholder="https://youtube.com/watch?v=... or search terms",
+                style=discord.TextStyle.paragraph,
+                required=True,
+                max_length=500
+            )
+            
+            async def callback(self, interaction: discord.Interaction):
+                try:
+                    await self.view.process_submission(interaction, self.link_input.value)
+                except Exception as e:
+                    await interaction.response.send_message(f"❌ Error processing submission: {e}", ephemeral=True)
+        
+        # Submission Buttons View
+        class SubmissionView(discord.ui.View):
+            def __init__(self, streamer):
+                super().__init__(timeout=300)  # 5 minute timeout
+                self.streamer = streamer
+            
+            @discord.ui.button(label="📝 Submit Link", style=discord.ButtonStyle.primary, emoji="📝")
+            async def submit_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+                modal = SubmissionModal()
+                modal.view = self
+                await interaction.response.send_modal(modal)
+            
+            @discord.ui.button(label="📋 My Requests", style=discord.ButtonStyle.secondary, emoji="📋")
+            async def my_requests_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+                await self.streamer.show_user_requests(interaction)
+            
+            @discord.ui.button(label="📊 Stats", style=discord.ButtonStyle.secondary, emoji="📊")
+            async def stats_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+                await self.streamer.show_submission_stats(interaction)
+        
+        # Moderation View
+        class ModerationView(discord.ui.View):
+            def __init__(self, streamer, submissions):
+                super().__init__(timeout=600)  # 10 minute timeout
+                self.streamer = streamer
+                self.submissions = submissions
+            
+            @discord.ui.select(
+                placeholder="Select a submission to moderate...",
+                options=[
+                    discord.SelectOption(
+                        label=f"#{i+1}: {sub['title'][:50]}...",
+                        value=sub['id'],
+                        description=f"By {sub['submitter_name']} | {sub['status']}"
+                    ) for i, sub in enumerate(submissions[:10])
+                ]
+            )
+            async def submission_select(self, interaction: discord.Interaction, select: discord.ui.Select):
+                submission_id = select.values[0]
+                await self.streamer.show_submission_details(interaction, submission_id)
+        
+        # Approval Modal
+        class ApprovalModal(discord.ui.Modal, title="Approve Submission"):
+            playlist_input = discord.ui.TextInput(
+                label="Playlist Name",
+                placeholder="default, music, etc.",
+                required=False,
+                max_length=50
+            )
+            
+            async def callback(self, interaction: discord.Interaction):
+                try:
+                    submission_id = self.view.submission_id
+                    playlist = self.playlist_input.value or "default"
+                    await self.view.streamer.approve_submission_command(interaction, submission_id, playlist)
+                except Exception as e:
+                    await interaction.response.send_message(f"❌ Error approving submission: {e}", ephemeral=True)
+        
+        # Store UI components
+        self.ui_components = {
+            'SubmissionView': SubmissionView,
+            'ModerationView': ModerationView,
+            'SubmissionModal': SubmissionModal,
+            'ApprovalModal': ApprovalModal
+        }
     
     def load_config(self) -> Dict:
         """Load Discord bot configuration"""
@@ -728,12 +850,18 @@ class DiscordMultiPlaylistStreamer:
                 await ctx.send(f"❌ Failed to show now playing: {e}")
         
         @self.bot.command(name="submit", aliases=["add"])
-        async def submit_link(ctx, *, query: str):
+        async def submit_link(ctx, *, query: str = None):
             """Submit a YouTube link or search term"""
             try:
                 # Check if submissions are enabled
                 if not self.config['submissions'].get('enabled', True):
                     await ctx.send("❌ Link submissions are currently disabled!")
+                    return
+                
+                # Check rate limiting
+                if not self.check_rate_limit(str(ctx.author.id)):
+                    remaining = await self.get_rate_limit_remaining(str(ctx.author.id))
+                    await ctx.send(f"❌ Rate limit exceeded! Try again in {remaining} seconds.")
                     return
                 
                 # Check cooldown
@@ -759,82 +887,349 @@ class DiscordMultiPlaylistStreamer:
                     await ctx.send(f"❌ You can only have {max_pending} pending submissions at once!")
                     return
                 
+                # If no query provided, show interactive UI
+                if not query:
+                    view = self.ui_components['SubmissionView'](self)
+                    embed = discord.Embed(
+                        title="📝 Submit YouTube Link",
+                        description="Click the button below to submit a YouTube link or search for content",
+                        color=discord.Color.blue()
+                    )
+                    embed.add_field(
+                        name="📋 What you can submit:",
+                        value="• Direct YouTube URLs\n• Search terms for video discovery\n• Video titles and artists",
+                        inline=False
+                    )
+                    embed.add_field(
+                        name="⏱️ Guidelines:",
+                        value="• 5 minute cooldown between submissions\n• Maximum 3 pending submissions\n• All submissions require moderation approval",
+                        inline=False
+                    )
+                    await ctx.send(embed=embed, view=view)
+                    return
+                
                 # Process the submission
-                submission_id = str(int(time.time() * 1000))  # timestamp-based ID
+                submission_data = await self.enhanced_youtube_search(query)
+                if not submission_data:
+                    await ctx.send("❌ Could not find that video! Please check the URL or try different search terms.")
+                    return
                 
-                # Check if it's a URL or search query
-                if 'youtube.com' in query or 'youtu.be' in query:
-                    # It's a URL
-                    video_info = await self.search_youtube_video(query)
-                    if not video_info:
-                        await ctx.send("❌ Could not find that video! Please check the URL.")
-                        return
-                else:
-                    # It's a search query
-                    if not self.config['submissions'].get('allow_search_submission', True):
-                        await ctx.send("❌ Search submissions are not allowed! Please submit a direct YouTube URL.")
-                        return
-                    
-                    video_info = await self.search_youtube_video(query)
-                    if not video_info:
-                        await ctx.send("❌ Could not find any videos with that search term!")
-                        return
-                    
-                    # Extract just the title for search submissions
-                    video_info['url'] = query  # Store original search for later resolution
+                # Create enhanced submission
+                submission = await self.create_enhanced_submission(ctx.guild.id, ctx.author, submission_data)
                 
-                # Create submission
-                submission = {
-                    'id': submission_id,
-                    'guild_id': guild_id,
-                    'submitter_id': user_id,
-                    'submitter_name': ctx.author.display_name,
-                    'url': video_info['url'],
-                    'title': video_info['title'][:self.config['submissions'].get('max_title_length', 100)],
-                    'duration': video_info['duration'],
-                    'thumbnail': video_info.get('thumbnail', ''),
-                    'status': 'pending',
-                    'submitted_at': datetime.utcnow(),
-                    'approved_for_playlist': None
-                }
-                
-                # Save to database
-                db_session = self.Session()
-                db_submission = UserSubmission(
-                    id=submission_id,
-                    guild_id=guild_id,
-                    submitter_id=user_id,
-                    submitter_name=ctx.author.display_name,
-                    url=video_info['url'],
-                    title=submission['title'],
-                    duration=video_info['duration'],
-                    thumbnail=video_info.get('thumbnail', ''),
-                    status='pending'
-                )
-                db_session.add(db_submission)
-                db_session.commit()
-                db_session.close()
-                
-                # Add to pending queue
-                self.pending_submissions[guild_id].append(submission)
+                # Update statistics
+                await self.update_command_stats(ctx.author.id, "submit")
                 
                 # Update submission rate
                 self.submission_rates[user_id] = time.time()
                 
-                # Send confirmation
+                # Send confirmation with enhanced UI
                 auto_approve = self.config['submissions'].get('auto_approve', False)
                 if auto_approve:
                     await self.auto_approve_submission(submission, ctx.guild)
-                    await ctx.send(f"✅ Link submitted and auto-approved: {submission['title']}")
+                    
+                    embed = discord.Embed(
+                        title="✅ Link Submitted & Auto-Approved!",
+                        description=f"**{submission['title']}**",
+                        color=discord.Color.green()
+                    )
+                    
+                    if submission_data.get('thumbnail'):
+                        embed.set_thumbnail(url=submission_data['thumbnail'])
+                    
+                    embed.add_field(name="Status", value="✅ Added to Playlist", inline=True)
+                    embed.add_field(name="Category", value=submission.get('category', 'general'), inline=True)
+                    embed.add_field(name="Quality Score", value=f"{submission.get('quality_score', 0):.2f}", inline=True)
+                    
                 else:
-                    await ctx.send(f"✅ Link submitted! **ID: {submission_id}**. Awaiting moderation approval.")
+                    embed = discord.Embed(
+                        title="📝 Link Submitted Successfully!",
+                        description=f"**{submission['title']}**",
+                        color=discord.Color.blue()
+                    )
+                    
+                    if submission_data.get('thumbnail'):
+                        embed.set_thumbnail(url=submission_data['thumbnail'])
+                    
+                    embed.add_field(name="Submission ID", value=f"`{submission['id']}`", inline=True)
+                    embed.add_field(name="Status", value="🟡 Pending Review", inline=True)
+                    embed.add_field(name="Category", value=submission.get('category', 'general'), inline=True)
+                    embed.add_field(name="Quality Score", value=f"{submission.get('quality_score', 0):.2f}", inline=True)
+                    
+                    # Create action buttons for moderators
+                    if ctx.author.guild_permissions.manage_guild:
+                        view = discord.ui.View()
+                        view.add_item(discord.ui.Button(
+                            label="👀 Review All",
+                            style=discord.ButtonStyle.secondary,
+                            emoji="👀",
+                            custom_id="view_submissions"
+                        ))
+                        await ctx.send(embed=embed, view=view)
+                    else:
+                        await ctx.send(embed=embed)
                     
                     # Notify moderators if any are online
-                    await self.notify_moderators_of_submission(ctx.guild, submission)
+                    await self.notify_moderators_enhanced(ctx.guild, submission)
+                    return
+                
+                await ctx.send(embed=embed)
                 
             except Exception as e:
                 logger.error(f"Error submitting link: {e}")
                 await ctx.send(f"❌ Failed to submit link: {e}")
+        
+        @self.bot.command(name="vote")
+        async def vote_submission(ctx, submission_id: str, vote_type: str = "up"):
+            """Vote on a submission"""
+            try:
+                guild_id = str(ctx.guild.id)
+                user_id = str(ctx.author.id)
+                
+                # Validate vote type
+                if vote_type.lower() not in ['up', 'down', 'upvote']:
+                    await ctx.send("❌ Vote type must be 'up' or 'down'")
+                    return
+                
+                # Check if submission exists
+                db_session = self.Session()
+                submission = db_session.query(UserSubmission).filter_by(
+                    id=submission_id,
+                    guild_id=guild_id
+                ).first()
+                
+                if not submission:
+                    await ctx.send("❌ Submission not found!")
+                    return
+                
+                # Check if user already voted
+                try:
+                    voter_ids = json.loads(submission.voter_ids or '[]')
+                    if user_id in voter_ids:
+                        await ctx.send("❌ You have already voted on this submission!")
+                        return
+                except:
+                    voter_ids = []
+                
+                # Update vote
+                if vote_type.lower() in ['up', 'upvote']:
+                    submission.votes += 1
+                else:
+                    submission.votes -= 1
+                
+                # Add user to voter list
+                voter_ids.append(user_id)
+                submission.voter_ids = json.dumps(voter_ids)
+                
+                db_session.commit()
+                db_session.close()
+                
+                # Update statistics
+                await self.update_command_stats(ctx.author.id, "vote")
+                
+                vote_emoji = "👍" if vote_type.lower() in ['up', 'upvote'] else "👎"
+                await ctx.send(f"{vote_emoji} Vote recorded! Submission now has {submission.votes} votes.")
+                
+            except Exception as e:
+                logger.error(f"Error voting on submission: {e}")
+                await ctx.send(f"❌ Failed to record vote: {e}")
+        
+        @self.bot.command(name="health")
+        async def bot_health(ctx):
+            """Show bot health and statistics"""
+            try:
+                guild_id = str(ctx.guild.id)
+                
+                # Get health data
+                db_session = self.Session()
+                health_data = db_session.query(BotHealth).filter_by(guild_id=guild_id).order_by(
+                    BotHealth.recorded_at.desc()
+                ).first()
+                
+                # Get submission stats
+                total_submissions = db_session.query(UserSubmission).filter_by(guild_id=guild_id).count()
+                pending_submissions = db_session.query(UserSubmission).filter_by(guild_id=guild_id, status='pending').count()
+                approved_submissions = db_session.query(UserSubmission).filter_by(guild_id=guild_id, status='approved').count()
+                
+                # Get system stats
+                memory_usage = psutil.virtual_memory().percent
+                cpu_usage = psutil.cpu_percent()
+                
+                embed = discord.Embed(
+                    title="🤖 Bot Health Report",
+                    color=discord.Color.green()
+                )
+                
+                # Basic stats
+                embed.add_field(
+                    name="📊 Submission Stats",
+                    value=f"Total: {total_submissions}\nPending: {pending_submissions}\nApproved: {approved_submissions}",
+                    inline=True
+                )
+                
+                embed.add_field(
+                    name="💻 System Stats",
+                    value=f"Memory: {memory_usage:.1f}%\nCPU: {cpu_usage:.1f}%",
+                    inline=True
+                )
+                
+                # Command usage
+                user_commands = self.command_stats.get(str(ctx.author.id), {})
+                if user_commands:
+                    embed.add_field(
+                        name="🎮 Your Activity",
+                        value=f"Submits: {user_commands.get('submit', 0)}\nVotes: {user_commands.get('vote', 0)}",
+                        inline=True
+                    )
+                
+                # Uptime
+                if health_data:
+                    uptime_hours = health_data.uptime / 3600
+                    embed.add_field(
+                        name="⏱️ Uptime",
+                        value=f"{uptime_hours:.1f} hours",
+                        inline=True
+                    )
+                
+                # Connection status
+                is_connected = guild_id in self.current_voice_clients
+                if is_connected:
+                    voice_client = self.current_voice_clients[guild_id]
+                    status = "🟢 Connected" if voice_client.is_connected() else "🔴 Disconnected"
+                else:
+                    status = "⚫ Not Connected"
+                
+                embed.add_field(
+                    name="🎵 Voice Status",
+                    value=status,
+                    inline=True
+                )
+                
+                await ctx.send(embed=embed)
+                
+            except Exception as e:
+                logger.error(f"Error showing health: {e}")
+                await ctx.send(f"❌ Failed to get health data: {e}")
+        
+        @self.bot.command(name="backup")
+        @commands.has_permissions(manage_guild=True)
+        async def backup_data(ctx):
+            """Backup bot data"""
+            try:
+                # Create backup of database
+                timestamp = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
+                backup_filename = f"discord_streamer_backup_{timestamp}.db"
+                
+                import shutil
+                shutil.copy2("discord_streamer.db", backup_filename)
+                
+                # Get statistics for backup report
+                db_session = self.Session()
+                total_submissions = db_session.query(UserSubmission).count()
+                total_votes = sum(sub.votes for sub in db_session.query(UserSubmission).all())
+                
+                embed = discord.Embed(
+                    title="💾 Backup Complete",
+                    description=f"Database backed up successfully",
+                    color=discord.Color.green()
+                )
+                
+                embed.add_field(name="Backup File", value=backup_filename, inline=True)
+                embed.add_field(name="Submissions", value=str(total_submissions), inline=True)
+                embed.add_field(name="Total Votes", value=str(total_votes), inline=True)
+                embed.add_field(name="Timestamp", value=timestamp, inline=True)
+                
+                await ctx.send(embed=embed)
+                
+            except Exception as e:
+                logger.error(f"Error creating backup: {e}")
+                await ctx.send(f"❌ Failed to create backup: {e}")
+        
+        @self.bot.command(name="stats", aliases=["statistics"])
+        async def detailed_stats(ctx):
+            """Show detailed statistics"""
+            try:
+                guild_id = str(ctx.guild.id)
+                
+                db_session = self.Session()
+                
+                # Submission statistics
+                total_submissions = db_session.query(UserSubmission).filter_by(guild_id=guild_id).count()
+                pending = db_session.query(UserSubmission).filter_by(guild_id=guild_id, status='pending').count()
+                approved = db_session.query(UserSubmission).filter_by(guild_id=guild_id, status='approved').count()
+                rejected = db_session.query(UserSubmission).filter_by(guild_id=guild_id, status='rejected').count()
+                cancelled = db_session.query(UserSubmission).filter_by(guild_id=guild_id, status='cancelled').count()
+                
+                # Category breakdown
+                categories = {}
+                for category in db_session.query(UserSubmission.category).filter_by(guild_id=guild_id).distinct():
+                    count = db_session.query(UserSubmission).filter_by(
+                        guild_id=guild_id, 
+                        category=category[0]
+                    ).count()
+                    categories[category[0]] = count
+                
+                # Top submitters
+                top_submitters = {}
+                for submitter in db_session.query(UserSubmission.submitter_id).filter_by(guild_id=guild_id).distinct():
+                    count = db_session.query(UserSubmission).filter_by(
+                        guild_id=guild_id,
+                        submitter_id=submitter[0]
+                    ).count()
+                    top_submitters[submitter[0]] = count
+                
+                embed = discord.Embed(
+                    title="📈 Detailed Statistics",
+                    color=discord.Color.purple()
+                )
+                
+                # Overall stats
+                embed.add_field(
+                    name="📊 Overall",
+                    value=f"Total: {total_submissions}\n"
+                          f"✅ Approved: {approved} ({approved/total_submissions*100:.1f}%)\n"
+                          f"🟡 Pending: {pending}\n"
+                          f"❌ Rejected: {rejected}\n"
+                          f"🗑️ Cancelled: {cancelled}",
+                    inline=True
+                )
+                
+                # Category breakdown
+                if categories:
+                    category_text = "\n".join([f"{cat}: {count}" for cat, count in categories.items()])
+                    embed.add_field(
+                        name="🏷️ Categories",
+                        value=category_text,
+                        inline=True
+                    )
+                
+                # Top submitters (limit to 5)
+                if top_submitters:
+                    sorted_submitters = sorted(top_submitters.items(), key=lambda x: x[1], reverse=True)[:5]
+                    submitter_text = "\n".join([f"<@{user_id}>: {count}" for user_id, count in sorted_submitters])
+                    embed.add_field(
+                        name="👥 Top Submitters",
+                        value=submitter_text,
+                        inline=False
+                    )
+                
+                # Quality metrics
+                quality_scores = [sub.quality_score for sub in db_session.query(UserSubmission).filter_by(guild_id=guild_id).all() if sub.quality_score]
+                if quality_scores:
+                    avg_quality = sum(quality_scores) / len(quality_scores)
+                    embed.add_field(
+                        name="⭐ Quality",
+                        value=f"Average: {avg_quality:.2f}\n"
+                              f"High Quality (>0.7): {sum(1 for q in quality_scores if q > 0.7)}\n"
+                              f"Low Quality (<0.3): {sum(1 for q in quality_scores if q < 0.3)}",
+                        inline=True
+                    )
+                
+                await ctx.send(embed=embed)
+                
+            except Exception as e:
+                logger.error(f"Error showing detailed stats: {e}")
+                await ctx.send(f"❌ Failed to get detailed statistics: {e}")
         
         @self.bot.command(name="requests")
         async def view_requests(ctx):
@@ -1563,6 +1958,519 @@ class DiscordMultiPlaylistStreamer:
         except Exception as e:
             logger.error(f"Error notifying moderators: {e}")
     
+    async def process_submission(self, interaction, query: str):
+        """Process a link submission with enhanced features"""
+        try:
+            # Rate limiting
+            user_id = str(interaction.user.id)
+            if not self.check_rate_limit(user_id):
+                remaining = await self.get_rate_limit_remaining(user_id)
+                await interaction.response.send_message(f"❌ Rate limit exceeded! Try again in {remaining} seconds.", ephemeral=True)
+                return
+            
+            # Enhanced submission processing
+            submission_data = await self.enhanced_youtube_search(query)
+            if not submission_data:
+                await interaction.response.send_message("❌ Could not find that video!", ephemeral=True)
+                return
+            
+            # Create enhanced submission
+            submission = await self.create_enhanced_submission(interaction.guild.id, interaction.user, submission_data)
+            
+            # Update statistics
+            await self.update_command_stats(interaction.user.id, "submit")
+            
+            # Enhanced response with UI
+            embed = discord.Embed(
+                title="📝 Link Submitted Successfully!",
+                description=f"**{submission['title']}**",
+                color=discord.Color.green()
+            )
+            
+            if submission_data.get('thumbnail'):
+                embed.set_thumbnail(url=submission_data['thumbnail'])
+            
+            embed.add_field(name="Submission ID", value=f"`{submission['id']}`", inline=True)
+            embed.add_field(name="Status", value="🟡 Pending Review", inline=True)
+            embed.add_field(name="Votes", value="0 👍", inline=True)
+            
+            if submission_data.get('duration', 0) > 0:
+                duration_str = f"{submission_data['duration']//60}:{submission_data['duration']%60:02d}"
+                embed.add_field(name="Duration", value=duration_str, inline=True)
+            
+            embed.add_field(name="Category", value=submission.get('category', 'general'), inline=True)
+            embed.set_footer(text=f"Submitted by {interaction.user.display_name}", icon_url=interaction.user.display_avatar)
+            
+            await interaction.response.send_message(embed=embed)
+            
+            # Notify moderators
+            await self.notify_moderators_enhanced(interaction.guild, submission)
+            
+        except Exception as e:
+            logger.error(f"Error processing submission: {e}")
+            await interaction.response.send_message(f"❌ Error processing submission: {e}", ephemeral=True)
+    
+    async def show_user_requests(self, interaction):
+        """Show user's submissions with enhanced UI"""
+        try:
+            user_id = str(interaction.user.id)
+            guild_id = str(interaction.guild.id)
+            
+            # Get from database
+            db_session = self.Session()
+            user_submissions = db_session.query(UserSubmission).filter(
+                UserSubmission.guild_id == guild_id,
+                UserSubmission.submitter_id == user_id
+            ).order_by(UserSubmission.submitted_at.desc()).limit(10).all()
+            
+            if not user_submissions:
+                embed = discord.Embed(
+                    title="📝 Your Submissions",
+                    description="You haven't submitted any links yet!",
+                    color=discord.Color.gray()
+                )
+                await interaction.response.send_message(embed=embed, ephemeral=True)
+                return
+            
+            # Create embed with enhanced formatting
+            embed = discord.Embed(
+                title="📝 Your Recent Submissions",
+                color=discord.Color.blue()
+            )
+            
+            for i, submission in enumerate(user_submissions):
+                status_emoji = {
+                    'pending': '🟡',
+                    'approved': '✅',
+                    'rejected': '❌',
+                    'cancelled': '🗑️'
+                }.get(submission.status, '❓')
+                
+                field_value = f"**{status_emoji} {submission.status.title()}**\n"
+                field_value += f"ID: `{submission.id}`\n"
+                
+                if submission.reviewed_at and submission.review_notes:
+                    field_value += f"Note: {submission.review_notes}\n"
+                
+                field_value += f"Votes: {submission.votes} 👍"
+                
+                embed.add_field(
+                    name=f"#{i+1}: {submission.title[:50]}{'...' if len(submission.title) > 50 else ''}",
+                    value=field_value,
+                    inline=False
+                )
+            
+            embed.set_footer(text=f"Total: {len(user_submissions)} submissions")
+            await interaction.response.send_message(embed=embed, ephemeral=True)
+            
+        except Exception as e:
+            logger.error(f"Error showing user requests: {e}")
+            await interaction.response.send_message(f"❌ Error loading your submissions: {e}", ephemeral=True)
+    
+    async def show_submission_stats(self, interaction):
+        """Show submission statistics"""
+        try:
+            guild_id = str(interaction.guild.id)
+            
+            # Get statistics from database
+            db_session = self.Session()
+            total_submissions = db_session.query(UserSubmission).filter_by(guild_id=guild_id).count()
+            pending = db_session.query(UserSubmission).filter_by(guild_id=guild_id, status='pending').count()
+            approved = db_session.query(UserSubmission).filter_by(guild_id=guild_id, status='approved').count()
+            rejected = db_session.query(UserSubmission).filter_by(guild_id=guild_id, status='rejected').count()
+            
+            # Get command stats
+            user_commands = self.command_stats.get(str(interaction.user.id), {})
+            
+            embed = discord.Embed(
+                title="📊 Submission Statistics",
+                color=discord.Color.purple()
+            )
+            
+            embed.add_field(name="📝 Total Submissions", value=str(total_submissions), inline=True)
+            embed.add_field(name="🟡 Pending Review", value=str(pending), inline=True)
+            embed.add_field(name="✅ Approved", value=str(approved), inline=True)
+            embed.add_field(name="❌ Rejected", value=str(rejected), inline=True)
+            
+            if user_commands:
+                embed.add_field(name="🎮 Your Commands", value=f"!submit: {user_commands.get('submit', 0)}", inline=True)
+                embed.add_field(name="📈 Your Approvals", value=f"!approve: {user_commands.get('approve', 0)}", inline=True)
+            
+            approval_rate = (approved / total_submissions * 100) if total_submissions > 0 else 0
+            embed.add_field(name="📈 Approval Rate", value=f"{approval_rate:.1f}%", inline=True)
+            
+            await interaction.response.send_message(embed=embed, ephemeral=True)
+            
+        except Exception as e:
+            logger.error(f"Error showing stats: {e}")
+            await interaction.response.send_message(f"❌ Error loading statistics: {e}", ephemeral=True)
+    
+    async def show_submission_details(self, interaction, submission_id):
+        """Show detailed submission information"""
+        try:
+            guild_id = str(interaction.guild.id)
+            
+            db_session = self.Session()
+            submission = db_session.query(UserSubmission).filter_by(
+                id=submission_id,
+                guild_id=guild_id
+            ).first()
+            
+            if not submission:
+                await interaction.response.send_message("❌ Submission not found!", ephemeral=True)
+                return
+            
+            # Create detailed embed
+            embed = discord.Embed(
+                title=f"📋 Submission Details",
+                description=submission.title,
+                color=self.get_status_color(submission.status)
+            )
+            
+            if submission.thumbnail:
+                embed.set_thumbnail(url=submission.thumbnail)
+            
+            embed.add_field(name="ID", value=f"`{submission.id}`", inline=True)
+            embed.add_field(name="Status", value=submission.status.title(), inline=True)
+            embed.add_field(name="Submitted by", value=submission.submitter_name, inline=True)
+            
+            if submission.duration > 0:
+                duration_str = f"{submission.duration//60}:{submission.duration%60:02d}"
+                embed.add_field(name="Duration", value=duration_str, inline=True)
+            
+            embed.add_field(name="Votes", value=f"{submission.votes} 👍", inline=True)
+            embed.add_field(name="Category", value=submission.category, inline=True)
+            
+            embed.add_field(name="Submitted", value=submission.submitted_at.strftime("%Y-%m-%d %H:%M"), inline=True)
+            
+            if submission.reviewed_at:
+                embed.add_field(name="Reviewed", value=submission.reviewed_at.strftime("%Y-%m-%d %H:%M"), inline=True)
+                embed.add_field(name="Reviewed by", value=submission.reviewed_by or "Unknown", inline=True)
+            
+            if submission.review_notes:
+                embed.add_field(name="Review Notes", value=submission.review_notes, inline=False)
+            
+            # Create action buttons
+            view = discord.ui.View()
+            
+            if interaction.user.guild_permissions.manage_guild:
+                view.add_item(discord.ui.Button(
+                    label="✅ Approve",
+                    style=discord.ButtonStyle.success,
+                    emoji="✅",
+                    custom_id=f"approve_{submission_id}"
+                ))
+                view.add_item(discord.ui.Button(
+                    label="❌ Reject",
+                    style=discord.ButtonStyle.danger,
+                    emoji="❌",
+                    custom_id=f"reject_{submission_id}"
+                ))
+            
+            view.add_item(discord.ui.Button(
+                label="👍 Vote",
+                style=discord.ButtonStyle.secondary,
+                emoji="👍",
+                custom_id=f"vote_{submission_id}"
+            ))
+            
+            await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
+            
+        except Exception as e:
+            logger.error(f"Error showing submission details: {e}")
+            await interaction.response.send_message(f"❌ Error loading submission details: {e}", ephemeral=True)
+    
+    def get_status_color(self, status):
+        """Get color for submission status"""
+        colors = {
+            'pending': discord.Color.orange(),
+            'approved': discord.Color.green(),
+            'rejected': discord.Color.red(),
+            'cancelled': discord.Color.grey()
+        }
+        return colors.get(status, discord.Color.grey())
+    
+    async def enhanced_youtube_search(self, query: str) -> Optional[Dict]:
+        """Enhanced YouTube search with caching and better error handling"""
+        try:
+            # Check cache first
+            cache_key = f"youtube_{hash(query)}"
+            if cache_key in self.cache:
+                cached_data = self.cache[cache_key]
+                if time.time() - cached_data['timestamp'] < 3600:  # 1 hour cache
+                    return cached_data['data']
+            
+            # Enhanced search with multiple fallbacks
+            search_attempts = [
+                lambda: self.search_with_ydlp(query),
+                lambda: self.search_with_api(query),
+                lambda: self.search_fallback(query)
+            ]
+            
+            for attempt in search_attempts:
+                try:
+                    result = await asyncio.to_thread(attempt)
+                    if result:
+                        # Cache the result
+                        self.cache[cache_key] = {
+                            'data': result,
+                            'timestamp': time.time()
+                        }
+                        return result
+                except Exception as e:
+                    logger.warning(f"Search attempt failed: {e}")
+                    continue
+            
+            return None
+            
+        except Exception as e:
+            logger.error(f"Enhanced YouTube search error: {e}")
+            return None
+    
+    async def search_with_ydlp(self, query: str) -> Optional[Dict]:
+        """Primary search method using yt-dlp"""
+        ydl_opts = {
+            'quiet': True,
+            'no_warnings': True,
+            'extract_flat': False,
+            'force_json': True
+        }
+        
+        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+            if 'youtube.com' in query or 'youtu.be' in query:
+                info = ydl.extract_info(query, download=False)
+            else:
+                info = ydl.extract_info(f"ytsearch5:{query}", download=False)
+                if 'entries' in info and info['entries']:
+                    info = info['entries'][0]
+                else:
+                    return None
+            
+            return {
+                'title': info.get('title', 'Unknown'),
+                'duration': info.get('duration', 0),
+                'url': info.get('webpage_url', query),
+                'thumbnail': info.get('thumbnail', ''),
+                'uploader': info.get('uploader', ''),
+                'category': self.categorize_content(info),
+                'quality_score': self.calculate_quality_score(info)
+            }
+    
+    def categorize_content(self, info: Dict) -> str:
+        """Categorize content based on title and metadata"""
+        title = info.get('title', '').lower()
+        
+        categories = {
+            'music': ['music', 'song', 'album', 'artist', 'track', 'audio'],
+            'gaming': ['game', 'gaming', 'playthrough', 'review', 'gamer'],
+            'education': ['tutorial', 'learn', 'how to', 'education', 'guide'],
+            'entertainment': ['funny', 'comedy', 'entertainment', 'fun', 'lol'],
+            'news': ['news', 'update', 'breaking', 'report'],
+            'technology': ['tech', 'technology', 'coding', 'programming', 'software']
+        }
+        
+        for category, keywords in categories.items():
+            if any(keyword in title for keyword in keywords):
+                return category
+        
+        return 'general'
+    
+    def calculate_quality_score(self, info: Dict) -> float:
+        """Calculate quality score based on video metadata"""
+        score = 0.0
+        
+        # Duration bonus (prefer reasonable lengths)
+        duration = info.get('duration', 0)
+        if 60 <= duration <= 3600:  # 1 minute to 1 hour
+            score += 0.3
+        elif duration > 0:
+            score += 0.1
+        
+        # Title quality
+        title = info.get('title', '')
+        if len(title) > 10:
+            score += 0.2
+        
+        # Uploader presence
+        if info.get('uploader'):
+            score += 0.2
+        
+        # Thumbnail presence
+        if info.get('thumbnail'):
+            score += 0.2
+        
+        # View count (if available)
+        view_count = info.get('view_count')
+        if view_count:
+            score += min(view_count / 1000000, 0.1)  # Cap at 0.1
+        
+        return min(score, 1.0)
+    
+    async def create_enhanced_submission(self, guild_id: int, user, submission_data: Dict) -> Dict:
+        """Create enhanced submission with voting and moderation features"""
+        try:
+            submission_id = str(int(time.time() * 1000))
+            
+            submission = {
+                'id': submission_id,
+                'guild_id': str(guild_id),
+                'submitter_id': str(user.id),
+                'submitter_name': user.display_name,
+                'url': submission_data['url'],
+                'title': submission_data['title'][:self.config['submissions'].get('max_title_length', 100)],
+                'duration': submission_data['duration'],
+                'thumbnail': submission_data.get('thumbnail', ''),
+                'status': 'pending',
+                'submitted_at': datetime.utcnow(),
+                'category': submission_data.get('category', 'general'),
+                'quality_score': submission_data.get('quality_score', 0.0),
+                'votes': 0,
+                'voter_ids': json.dumps([]),
+                'approved_for_playlist': None
+            }
+            
+            # Save to database
+            db_session = self.Session()
+            db_submission = UserSubmission(
+                id=submission_id,
+                guild_id=str(guild_id),
+                submitter_id=str(user.id),
+                submitter_name=user.display_name,
+                url=submission_data['url'],
+                title=submission['title'],
+                duration=submission_data['duration'],
+                thumbnail=submission_data.get('thumbnail', ''),
+                status='pending',
+                category=submission['category'],
+                quality_score=submission['quality_score'],
+                votes=0,
+                voter_ids='[]'
+            )
+            db_session.add(db_submission)
+            db_session.commit()
+            db_session.close()
+            
+            # Add to pending queue
+            if str(guild_id) not in self.pending_submissions:
+                self.pending_submissions[str(guild_id)] = []
+            self.pending_submissions[str(guild_id)].append(submission)
+            
+            return submission
+            
+        except Exception as e:
+            logger.error(f"Error creating enhanced submission: {e}")
+            raise
+    
+    def check_rate_limit(self, user_id: str) -> bool:
+        """Check if user is within rate limits"""
+        current_time = time.time()
+        
+        if user_id not in self.rate_limiters:
+            self.rate_limiters[user_id] = {'count': 0, 'reset_time': current_time + 60}
+        
+        limiter = self.rate_limiters[user_id]
+        
+        if current_time > limiter['reset_time']:
+            limiter['count'] = 0
+            limiter['reset_time'] = current_time + 60
+        
+        max_requests = self.config.get('moderation', {}).get('rate_limit', 10)
+        return limiter['count'] < max_requests
+    
+    async def get_rate_limit_remaining(self, user_id: str) -> int:
+        """Get remaining rate limit time"""
+        if user_id not in self.rate_limiters:
+            return 0
+        
+        limiter = self.rate_limiters[user_id]
+        return int(limiter['reset_time'] - time.time())
+    
+    async def update_command_stats(self, user_id: str, command: str):
+        """Update command usage statistics"""
+        user_id = str(user_id)
+        
+        if user_id not in self.command_stats:
+            self.command_stats[user_id] = {}
+        
+        self.command_stats[user_id][command] = self.command_stats[user_id].get(command, 0) + 1
+    
+    async def notify_moderators_enhanced(self, guild, submission):
+        """Enhanced moderator notification with ping and details"""
+        try:
+            # Find moderators
+            moderators = []
+            for member in guild.members:
+                if (member.guild_permissions.manage_guild and not member.bot and
+                    member.status == discord.Status.online):
+                    moderators.append(member)
+            
+            if not moderators:
+                return
+            
+            # Create enhanced notification
+            embed = discord.Embed(
+                title="🔔 New Link Submission!",
+                description=f"**{submission['title']}**",
+                color=discord.Color.blue()
+            )
+            
+            if submission.get('thumbnail'):
+                embed.set_thumbnail(url=submission['thumbnail'])
+            
+            embed.add_field(name="Submitted by", value=submission['submitter_name'], inline=True)
+            embed.add_field(name="Category", value=submission.get('category', 'general'), inline=True)
+            embed.add_field(name="Quality Score", value=f"{submission.get('quality_score', 0):.2f}", inline=True)
+            
+            embed.add_field(name="Submission ID", value=f"`{submission['id']}`", inline=True)
+            embed.add_field(name="Duration", value=f"{submission['duration']//60 if submission['duration'] > 0 else 0}:{submission['duration']%60:02d if submission['duration'] > 0 else '00'}", inline=True)
+            
+            # Create action buttons
+            view = discord.ui.View()
+            view.add_item(discord.ui.Button(
+                label="✅ Review",
+                style=discord.ButtonStyle.success,
+                emoji="👀",
+                custom_id=f"review_{submission['id']}"
+            ))
+            
+            # Send notifications
+            for moderator in moderators:
+                try:
+                    await moderator.send(content=f"{moderator.mention} New submission to review!", embed=embed, view=view)
+                except:
+                    continue
+                    
+        except Exception as e:
+            logger.error(f"Error sending enhanced moderator notifications: {e}")
+    
+    def search_with_api(self, query: str) -> Optional[Dict]:
+        """Fallback search using YouTube API"""
+        try:
+            api_key = self.config['youtube'].get('api_key', '')
+            if not api_key:
+                return None
+            
+            # Implement API search here
+            # This is a placeholder - would need actual API implementation
+            return None
+        except:
+            return None
+    
+    def search_fallback(self, query: str) -> Optional[Dict]:
+        """Final fallback search method"""
+        try:
+            # Simple fallback - create basic entry
+            return {
+                'title': f"Search result for: {query}",
+                'duration': 0,
+                'url': query,
+                'thumbnail': '',
+                'category': 'general',
+                'quality_score': 0.1
+            }
+        except:
+            return None
+    
     async def cleanup_old_submissions(self):
         """Clean up old submissions (run periodically)"""
         try:
@@ -1580,7 +2488,13 @@ class DiscordMultiPlaylistStreamer:
             db_session.commit()
             db_session.close()
             
-            logger.info(f"Cleaned up {len(old_submissions)} old submissions")
+            # Clean up cache
+            cutoff_timestamp = time.time() - 3600  # 1 hour
+            expired_keys = [k for k, v in self.cache.items() if v['timestamp'] < cutoff_timestamp]
+            for key in expired_keys:
+                del self.cache[key]
+            
+            logger.info(f"Cleaned up {len(old_submissions)} old submissions and {len(expired_keys)} cache entries")
             
         except Exception as e:
             logger.error(f"Error cleaning up submissions: {e}")
