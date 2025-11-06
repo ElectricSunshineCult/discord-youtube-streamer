@@ -895,3 +895,71 @@
 # uploads/
 # downloads/
 
+
+# ==============================================================================
+# DISCORD YOUTUBE STREAMER SPECIFIC
+# ==============================================================================
+# Database files
+discord_streamer.db
+multi_playlist_streamer.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Configuration files with sensitive data
+config.json
+enhanced_config.json
+enhanced_multi_config.json
+discord_streamer_config.json
+*.token
+*.key
+*.secret
+
+# Environment variables
+.env
+.env.local
+.env.production
+
+# Audio/Media files
+*.mp3
+*.wav
+*.m4a
+*.flac
+*.ogg
+*.aac
+*.avi
+*.mov
+*.mp4
+*.mkv
+
+# YouTube downloads
+downloads/
+youtube-dl_temp/
+
+# FFmpeg temp files
+*.part
+*.partial
+
+# Backups
+backups/
+*.bak
+*.backup
+
+# Log files
+logs/
+*.log
+
+# Cache directories
+cache/
+__pycache__/
+.pytest_cache/
+
+# Project specific
+temp/
+tmp/
+workspace/
+data/
+uploads/
+*.db
+*.sqlite
+*.sqlite3

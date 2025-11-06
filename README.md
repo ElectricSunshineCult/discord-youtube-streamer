@@ -1,478 +1,437 @@
-# YouTube 24-Hour Livestream Automation System
+# 🎮 Discord YouTube Streamer Bot
 
-**Author**: MiniMax Agent  
-**Created**: 2025-11-05
+[![Discord](https://img.shields.io/badge/Discord-Streamer-green)](https://discord.com)
+[![Python](https://img.shields.io/badge/Python-3.9+-blue)](https://python.org)
+[![YouTube](https://img.shields.io/badge/YouTube-API-red)](https://youtube.com)
+[![Telegram](https://img.shields.io/badge/Telegram-Control-blue)](https://telegram.org)
+[![License](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
 
-A comprehensive, production-ready system for creating autonomous 24-hour YouTube livestreams using videos from any YouTube channel or playlist. This system includes real-time overlays, bot controls, health monitoring, and automatic recovery features.
+A powerful, enterprise-grade Discord bot for 24/7 YouTube livestreaming with multiple playlist management, real-time monitoring, and mobile control via Telegram.
 
-## 🌟 Features
+## ✨ Features
 
-### Core Functionality
-- ✅ **Automated Playlist Streaming**: Fetch and stream all videos from YouTube playlists
-- ✅ **24/7 Continuous Operation**: Loop videos indefinitely for continuous streaming
-- ✅ **Real-time Overlays**: Dynamic logos, timestamps, and "Now Playing" information
-- ✅ **High Quality Encoding**: 1080p60 streaming with optimized FFmpeg settings
-- ✅ **Bot Controls**: Telegram bot for remote stream management
+### 🎬 **Multi-Playlist Streaming System**
+- **Multiple Playlists**: Manage Main Content, Advertisements, Promotional Content, Intros, and Intermissions
+- **Weighted Scheduling**: Smart playlist rotation based on priority and weights
+- **Content Types**: Support for regular videos, ads, promos, intros, and intermissions
+- **Auto-Ad Insertion**: Intelligent pre-roll, mid-roll, and post-roll advertisement placement
 
-### Advanced Features
-- 🔄 **Auto-Recovery**: Automatically restart on failures or network issues
-- 📊 **Health Monitoring**: Disk space, memory, and process monitoring
-- 🚨 **Alert System**: Discord notifications for system issues
-- 🔍 **New Content Detection**: Automatically detect and add new playlist videos
-- 🎯 **Quality Control**: Smart video selection and caching
-- ⚡ **Performance Optimization**: Efficient resource usage and buffering
+### 🎯 **Discord Integration**
+- **Voice Channel Streaming**: Stream YouTube audio directly to Discord voice channels
+- **Interactive Commands**: Rich embed responses with buttons, modals, and dropdowns
+- **Community Voting**: Users can vote on submitted content
+- **Link Submission System**: Community members can submit YouTube links for approval
+- **Auto-join Functionality**: Automatically join configured voice channels
 
-### Bot Commands
-- `/start [hours]` - Start streaming for specified duration (default: 24 hours)
-- `/stop` - Stop the current stream
-- `/status` - View current streaming status and statistics
-- `/health` - Check system health and resource usage
-- `/queue` - View video queue and playlist information
+### 📱 **Telegram Remote Control**
+- **Mobile Management**: Control streams from your phone via Telegram
+- **Real-time Monitoring**: System health, streaming statistics, and alerts
+- **Remote Commands**: Start/stop streams, skip videos, insert ads, check status
+- **24/7 Access**: Monitor and control your streaming system from anywhere
 
-## 🚀 Quick Start
+### 🖥️ **Web Dashboard**
+- **Real-time Monitoring**: Live streaming statistics and system health
+- **Web Interface**: Access at `http://localhost:8080` for dashboard
+- **API Endpoints**: RESTful API for integration with external tools
+- **Performance Metrics**: CPU, memory, disk usage tracking
+
+### 🤖 **AI-Powered Features**
+- **Content Quality Scoring**: Automatic scoring based on engagement metrics
+- **Smart Categorization**: Intelligent content classification
+- **Enhanced Search**: Advanced video discovery with multiple fallback methods
+- **Predictive Caching**: Preload content based on viewing patterns
+
+### 🔧 **Enterprise Features**
+- **Comprehensive Logging**: Detailed logging with file rotation and multiple levels
+- **Database Optimization**: SQLite with WAL mode for better concurrency
+- **Automated Maintenance**: Scheduled backups, health checks, and optimization
+- **Rate Limiting**: Advanced rate limiting for API calls and user commands
+- **Error Recovery**: Automatic retry mechanisms and graceful degradation
+
+## 🚀 **Quick Start**
 
 ### Prerequisites
-- Linux server/VPS with at least 2GB RAM
-- YouTube account with streaming enabled
-- Telegram account (optional, for bot controls)
+- **Python 3.9+**
+- **Discord Bot Token**
+- **YouTube API Key** (optional, for enhanced features)
+- **FFmpeg** (for audio streaming)
 
-### 1. Installation
-
+### 1. Clone the Repository
 ```bash
-# Clone or download the system files
-git clone <repository-url>
-cd youtube-livestream-system
-
-# Run the setup script
-chmod +x setup.sh
-./setup.sh
-
-# Verify installation
-./verify_setup.sh
+git clone https://github.com/yourusername/discord-youtube-streamer.git
+cd discord-youtube-streamer
 ```
 
-### 2. Configuration
+### 2. Install Dependencies
+```bash
+# Install Python dependencies
+pip install -r enhanced_requirements.txt
 
-Edit `config.json` with your settings:
+# Or use the enhanced installer
+python enhanced_multi_installer.py
+```
 
+### 3. Configure Your Bot
+1. **Discord Bot Setup**:
+   - Go to [Discord Developer Portal](https://discord.com/developers/applications)
+   - Create a new application and bot
+   - Copy the bot token
+
+2. **Configuration**:
+   - Edit `enhanced_multi_config.json`
+   - Add your Discord bot token
+   - Configure YouTube playlist IDs
+   - Set voice channel IDs (optional)
+
+3. **YouTube API Setup** (optional):
+   - Enable YouTube Data API v3 in Google Cloud Console
+   - Add API key to configuration
+
+### 4. Run the Bot
+```bash
+# Main streaming system
+python enhanced_multi_playlist_streamer.py
+
+# Or use the quick start script
+python quick_start.py
+```
+
+## 📋 **Discord Commands**
+
+### User Commands
+| Command | Description | Example |
+|---------|-------------|---------|
+| `!submit <url>` | Submit YouTube URL for approval | `!submit https://youtube.com/watch?v=abc123` |
+| `!submit <search>` | Search and submit videos | `!submit chill music` |
+| `!requests` | View pending submissions | `!requests` |
+| `!cancel <id>` | Cancel your submissions | `!cancel 5` |
+
+### Moderator Commands
+| Command | Description | Example |
+|---------|-------------|---------|
+| `!approve <id> [playlist]` | Approve submissions | `!approve 5 Main Content` |
+| `!reject <id> <reason>` | Reject submissions | `!reject 5 Not appropriate` |
+| `!submissions` | View all pending submissions | `!submissions` |
+| `!vote <id> <up/down>` | Vote on submissions | `!vote 5 up` |
+
+### Admin Commands
+| Command | Description | Example |
+|---------|-------------|---------|
+| `!health` | System health check | `!health` |
+| `!stats` | Detailed statistics | `!stats` |
+| `!backup` | Create database backup | `!backup` |
+
+## 📱 **Telegram Commands**
+
+| Command | Description | Example |
+|---------|-------------|---------|
+| `/start` | Show help | `/start` |
+| `/start 30` | Start streaming for 30 minutes | `/start 60` |
+| `/status` | Current streaming status | `/status` |
+| `/health` | System health check | `/health` |
+| `/stats` | Streaming statistics | `/stats` |
+| `/next` | Skip to next video | `/next` |
+| `/ad` | Insert advertisement | `/ad` |
+| `/stop` | Stop streaming | `/stop` |
+
+## 🏗️ **Project Structure**
+
+```
+discord-youtube-streamer/
+├── 📄 README.md                    # This file
+├── 📄 LICENSE                      # MIT License
+├── 📄 .gitignore                   # Git ignore rules
+├── 📄 requirements.txt             # Basic dependencies
+├── 📄 enhanced_requirements.txt    # Enhanced system dependencies
+│
+├── 🎮 Core Files
+├── 📄 discord_streamer.py          # Main Discord bot (link submission)
+├── 📄 enhanced_multi_playlist_streamer.py  # Main streaming system
+├── 📄 enhanced_youtube_streamer.py # Enhanced version
+│
+├── ⚙️ Configuration
+├── 📄 config.json                  # Basic configuration
+├── 📄 enhanced_config.json         # Enhanced configuration
+├── 📄 enhanced_multi_config.json   # Multi-playlist configuration
+├── 📄 discord_streamer_config.json # Discord-specific config
+│
+├── 🔧 Setup & Installation
+├── 📄 setup.sh                     # Shell setup script
+├── 📄 enhanced_installer.py        # Enhanced installer
+├── 📄 enhanced_multi_installer.py  # Multi-playlist installer
+├── 📄 quick_start.py               # Quick start wizard
+│
+├── 🧪 Testing & Monitoring
+├── 📄 enhanced_test_suite.py       # Comprehensive test suite
+├── 📄 enhanced_health_monitor.py   # Real-time monitoring system
+├── 📄 enhanced_maintenance.py      # Automated maintenance
+├── 📄 test_discord_setup.py        # Discord setup tester
+├── 📄 validate_discord_config.py   # Configuration validator
+├── 📄 test_telegram_bot.py         # Telegram bot tester
+│
+├── 📚 Documentation
+├── 📄 TELEGRAM_INTEGRATION_GUIDE.md # Telegram setup guide
+├── 📄 DISCORD_LINK_SUBMISSION_SETUP.md # Discord setup
+├── 📄 DISCORD_COMMANDS_REFERENCE.md # Command reference
+├── 📄 ENHANCEMENT_SUMMARY.md       # Feature summary
+├── 📄 FILE_STRUCTURE.md            # File documentation
+│
+└── 📊 Legacy Files
+    ├── 📄 youtube_stream_bot.py     # Original bot
+    ├── 📄 enhanced_multi_config.json # Legacy config
+    └── 📄 deployment_manager.py     # Deployment utilities
+```
+
+## 🛠️ **Configuration Guide**
+
+### Discord Bot Configuration
+```json
+{
+  "discord": {
+    "token": "YOUR_DISCORD_BOT_TOKEN",
+    "application_id": "YOUR_APP_ID",
+    "status": "online",
+    "activity": "🎬 Streaming YouTube Content"
+  },
+  "voice_channels": {
+    "default_channel_id": "YOUR_VOICE_CHANNEL_ID",
+    "auto_join": true
+  }
+}
+```
+
+### Multi-Playlist Configuration
 ```json
 {
   "youtube": {
-    "stream_key": "YOUR_YOUTUBE_STREAM_KEY_HERE"
-  },
-  "bot": {
-    "token": "YOUR_TELEGRAM_BOT_TOKEN_HERE",
-    "chat_id": "YOUR_CHAT_ID_HERE"
-  },
-  "playlist": {
-    "url": "YOUR_PLAYLIST_URL_HERE"
+    "playlist_configs": [
+      {
+        "name": "Main Content",
+        "playlist_id": "PLnAweRQQBs3zcLjIfFUfWSc-_uslTbeBL",
+        "content_type": "regular",
+        "priority": 5,
+        "weight": 3.0,
+        "enabled": true
+      }
+    ]
   }
 }
 ```
 
-### 3. Get YouTube Stream Key
-
-1. Go to [YouTube Studio](https://studio.youtube.com)
-2. Click "Go Live" 
-3. Create a new stream
-4. Copy the "Stream key" from Stream Settings
-5. Update `config.json` with your stream key
-
-### 4. Set Up Telegram Bot (Optional)
-
-1. Create a new bot with [@BotFather](https://t.me/BotFather)
-2. Get your bot token and chat ID
-3. Update `config.json` with the bot settings
-
-### 5. Start Streaming
-
-```bash
-./start_streamer.sh
-```
-
-## 📋 Configuration Options
-
-### YouTube Settings
+### Telegram Configuration
 ```json
 {
-  "youtube": {
-    "stream_key": "your-stream-key",
-    "rtmp_url": "rtmp://a.rtmp.youtube.com/live2/",
-    "stream_quality": "1080p60",
-    "video_codec": "libx264",
-    "audio_codec": "aac",
-    "max_bitrate": "6000k",
-    "buffer_size": "12000k"
+  "telegram": {
+    "enabled": true,
+    "bot_token": "YOUR_BOT_TOKEN",
+    "chat_id": "YOUR_CHAT_ID",
+    "notification_settings": {
+      "stream_start": true,
+      "stream_stop": true,
+      "errors": true,
+      "daily_summary": true
+    }
   }
 }
 ```
 
-### Bot Configuration
-```json
-{
-  "bot": {
-    "token": "your-bot-token",
-    "chat_id": "your-chat-id",
-    "allowed_users": ["user_id_1", "user_id_2"],
-    "webhook_url": ""
-  }
-}
-```
+## 🔧 **Advanced Features**
 
-### Stream Settings
-```json
-{
-  "stream": {
-    "target_duration_hours": 24,
-    "overlay_enabled": true,
-    "logo_position": "bottom-right",
-    "timestamp_enabled": true,
-    "now_playing_enabled": true,
-    "loop_videos": true
-  }
-}
-```
+### **Intelligent Content Scheduling**
+- **Priority-based Rotation**: Higher priority playlists play more frequently
+- **Weight-based Selection**: Content selection based on configurable weights
+- **Minimum Interval Enforcement**: Prevent content type repetition
+- **Maximum Consecutive Limits**: Avoid content flooding
 
-### Monitoring Configuration
-```json
-{
-  "monitoring": {
-    "discord_webhook": "https://discord.com/api/webhooks/...",
-    "disk_space_threshold": 10,
-    "health_check_interval": 60,
-    "auto_restart": true,
-    "error_threshold": 10
-  }
-}
-```
+### **Auto-Advertisement System**
+- **Pre-roll Ads**: Before streaming starts
+- **Mid-roll Ads**: Every N videos (configurable)
+- **Post-roll Ads**: After streaming ends
+- **Smart Placement**: Avoid ads during long content
 
-## 🎨 Customization
+### **Performance Optimization**
+- **Intelligent Caching**: TTL-based caching for API responses
+- **Database Optimization**: WAL mode with proper indexing
+- **Resource Monitoring**: CPU, memory, and disk usage tracking
+- **Parallel Processing**: Concurrent video downloads and processing
 
-### Adding Custom Overlays
+### **Security Features**
+- **Rate Limiting**: Comprehensive rate limiting for all operations
+- **Input Validation**: Sanitization of all user inputs
+- **Permission System**: Role-based access control
+- **Token Encryption**: Optional encryption for sensitive tokens
 
-1. **Logo Overlay**: Add your logo to `overlays/logo.png`
-2. **Custom Fonts**: Place font files in the system fonts directory
-3. **Text Overlays**: Modify the overlay filters in `youtube_stream_bot.py`
+## 🧪 **Testing & Quality Assurance**
 
-### Overlay Positions
-- `top-left` - Top left corner
-- `top-right` - Top right corner  
-- `bottom-left` - Bottom left corner
-- `bottom-right` - Bottom right corner (default)
-
-### Creating Custom Overlays
-
-Use ImageMagick or any graphics software to create overlays:
-
+### **Comprehensive Test Suite**
 ```bash
-# Create a simple logo overlay
-convert -size 200x100 xc:transparent \
-    -pointsize 30 \
-    -fill white \
-    -gravity center \
-    -annotate +0+0 "YOUR LOGO" \
-    overlays/logo.png
+# Run full test suite
+python enhanced_test_suite.py
 
-# Create a transparent overlay with rounded corners
-convert -size 400x100 xc:blue \
-    -alpha set \
-    -channel RGBA \
-    -fill white \
-    -draw "roundrectangle 0,0 400,100 10,10" \
-    overlays/notification.png
+# Test Discord setup
+python test_discord_setup.py
+
+# Test Telegram integration
+python test_telegram_bot.py
+
+# Validate configuration
+python validate_discord_config.py
 ```
 
-## 🔧 Advanced Usage
+### **System Monitoring**
+- **Real-time Health Checks**: Automated system monitoring
+- **Performance Metrics**: Detailed performance tracking
+- **Error Recovery**: Automatic error detection and recovery
+- **Log Analysis**: Comprehensive logging with rotation
 
-### Command Line Options
+## 🚀 **Deployment Options**
 
-The FFmpeg builder provides various streaming modes:
+### **Local Deployment**
+1. Clone repository
+2. Install dependencies
+3. Configure settings
+4. Run the bot
 
+### **Docker Deployment**
 ```bash
-# Basic streaming
-python ffmpeg_builder.py --mode basic --input video.mp4 --stream-key YOUR_KEY
+# Build container
+docker build -t discord-streamer .
 
-# Streaming with overlays
-python ffmpeg_builder.py --mode overlay \
-    --input video.mp4 \
-    --logo overlays/logo.png \
-    --text "Now Playing: Video Title" \
-    --stream-key YOUR_KEY
-
-# Test stream (built-in test pattern)
-python ffmpeg_builder.py --mode test --stream-key YOUR_KEY
-
-# Transcode video for optimal streaming
-python ffmpeg_builder.py --mode transcode --input video.mp4 --output optimized.mp4
+# Run container
+docker run -d --name discord-streamer discord-streamer
 ```
 
-### System Service Installation
+### **Cloud Deployment**
+- **VPS**: Deploy on DigitalOcean, Linode, or AWS
+- **Heroku**: Easy deployment with Heroku app
+- **Railway**: Simple cloud deployment
+- **Docker**: Container deployment anywhere
 
-For production deployment, install as a system service:
+## 📊 **System Requirements**
 
+### **Minimum Requirements**
+- **CPU**: 1 core, 1.5GHz
+- **RAM**: 1GB
+- **Storage**: 2GB
+- **Network**: 10 Mbps
+
+### **Recommended Requirements**
+- **CPU**: 2+ cores, 2.5GHz+
+- **RAM**: 2GB+
+- **Storage**: 5GB+ SSD
+- **Network**: 25 Mbps+
+
+### **Dependencies**
+- **Python 3.9+**
+- **FFmpeg** (for audio processing)
+- **Discord.py** (Discord integration)
+- **yt-dlp** (YouTube video extraction)
+- **Flask** (web dashboard)
+- **SQLAlchemy** (database)
+- **Telebot** (Telegram integration)
+
+## 🤝 **Contributing**
+
+1. **Fork the repository**
+2. **Create feature branch**: `git checkout -b feature/amazing-feature`
+3. **Commit changes**: `git commit -m 'Add amazing feature'`
+4. **Push to branch**: `git push origin feature/amazing-feature`
+5. **Open Pull Request**
+
+### **Development Setup**
 ```bash
-# Copy service file
-sudo cp youtube-streamer.service /etc/systemd/system/
+# Clone your fork
+git clone https://github.com/yourusername/discord-youtube-streamer.git
 
-# Edit service file with your paths
-sudo nano /etc/systemd/system/youtube-streamer.service
+# Install development dependencies
+pip install -e .[dev]
 
-# Enable and start service
-sudo systemctl enable youtube-streamer
-sudo systemctl start youtube-streamer
-
-# Check status
-sudo systemctl status youtube-streamer
-```
-
-### Health Monitoring
-
-The system includes comprehensive health monitoring:
-
-```python
-# Check system health
-health = streamer.health_check()
-print(f"System status: {health['status']}")
-print(f"Disk space: {health['checks']['disk_space']['free_gb']} GB")
-print(f"Memory: {health['checks']['memory']['used_percent']}%")
-print(f"FFmpeg: {'Running' if health['checks']['ffmpeg']['running'] else 'Stopped'}")
-```
-
-### Discord Integration
-
-Set up Discord notifications:
-
-1. Create a Discord webhook in your server
-2. Add the webhook URL to `config.json`
-3. Enable Discord notifications in monitoring settings
-
-## 📊 Monitoring and Logs
-
-### Log Locations
-- Main logs: `./logs/streamer_YYYYMMDD_HHMMSS.log`
-- System logs: Check with `journalctl -u youtube-streamer`
-
-### Health Check Endpoints
-- `/health` - System health status
-- `/status` - Streaming status
-- `/metrics` - Performance metrics (if enabled)
-
-### Log Analysis
-
-```bash
-# Monitor real-time logs
-tail -f logs/streamer_*.log
-
-# Check for errors
-grep "ERROR" logs/streamer_*.log
-
-# View streaming statistics
-grep "Streaming video" logs/streamer_*.log
-```
-
-## 🚨 Troubleshooting
-
-### Common Issues
-
-#### Stream Not Starting
-```bash
-# Check YouTube stream key
-# Verify FFmpeg installation
-ffmpeg -version
-
-# Test stream key
-python ffmpeg_builder.py --mode test --stream-key YOUR_KEY
-```
-
-#### Bot Not Responding
-```bash
-# Verify bot token
-curl -X GET "https://api.telegram.org/botYOUR_BOT_TOKEN/getMe"
-
-# Check bot permissions
-# Ensure bot is added to your chat
-```
-
-#### High Resource Usage
-```bash
-# Monitor system resources
-htop
-df -h  # Disk usage
-free -h  # Memory usage
-
-# Check for memory leaks
-ps aux | grep youtube_stream_bot
-```
-
-#### FFmpeg Errors
-```bash
-# Check FFmpeg logs
-journalctl -u youtube-streamer -f
-
-# Test individual components
-ffmpeg -f lavfi -i testsrc2=duration=5:size=1920x1080:rate=30 -c:v libx264 -f flv rtmp://test
-```
-
-### Performance Optimization
-
-#### Memory Management
-```json
-{
-  "performance": {
-    "memory_limit_mb": 2048,
-    "cpu_limit_percent": 80,
-    "max_concurrent_streams": 1,
-    "cache_cleanup_interval": 3600
-  }
-}
-```
-
-#### Disk Space Management
-- Set appropriate disk space thresholds
-- Enable automatic cache cleanup
-- Monitor video download sizes
-
-#### Network Optimization
-- Use wired internet connection for stability
-- Ensure sufficient upload bandwidth (5+ Mbps for 1080p)
-- Configure QoS if multiple streams
-
-## 🔒 Security Considerations
-
-### Stream Key Protection
-- Never share your YouTube stream key
-- Use environment variables for sensitive data
-- Consider stream key rotation
-
-### Bot Security
-```json
-{
-  "security": {
-    "allowed_users": ["user_id_1", "user_id_2"],
-    "max_commands_per_minute": 10,
-    "require_auth_for_commands": true
-  }
-}
-```
-
-### File Permissions
-```bash
-# Set appropriate permissions
-chmod 600 config.json
-chmod +x *.sh
-chmod +x youtube_stream_bot.py
-```
-
-## 📈 Scaling and Production
-
-### Load Balancing
-For multiple streams, consider:
-- Separate processes for each stream
-- Resource allocation per stream
-- Queue management systems
-
-### Database Integration
-For playlist management:
-- Store video metadata in database
-- Implement caching layer
-- Add search and filtering
-
-### CDN and Edge Computing
-- Use CDN for video delivery
-- Implement edge caching
-- Optimize for global audiences
-
-## 🛠 Development and Contribution
-
-### Code Structure
-```
-youtube-livestream-system/
-├── youtube_stream_bot.py      # Main application
-├── ffmpeg_builder.py          # FFmpeg utilities
-├── config.json               # Configuration
-├── requirements.txt          # Dependencies
-├── setup.sh                 # Installation script
-├── overlays/                # Overlay assets
-├── logs/                    # Log files
-├── cached_videos/           # Downloaded videos
-└── scripts/                 # Utility scripts
-```
-
-### Adding New Features
-1. Fork the repository
-2. Create feature branch
-3. Add tests for new functionality
-4. Update documentation
-5. Submit pull request
-
-### Testing
-```bash
 # Run tests
-python -m pytest tests/
+pytest tests/
 
-# Test with dry run
-python youtube_stream_bot.py --dry-run
-
-# Test FFmpeg commands
-python ffmpeg_builder.py --mode test --dry-run
+# Check code quality
+flake8 .
+black .
 ```
 
-## 📚 API Reference
+## 📝 **Changelog**
 
-### YouTubeStreamer Class
+### **v2.0.0** - Enterprise Release
+- ✅ Multi-playlist streaming system
+- ✅ Interactive Discord UI (buttons, modals, dropdowns)
+- ✅ Telegram remote control integration
+- ✅ Real-time web dashboard
+- ✅ AI-powered content scoring
+- ✅ Automated maintenance system
+- ✅ Comprehensive error handling
+- ✅ Performance optimizations
 
-```python
-# Initialize streamer
-streamer = YouTubeStreamer("config.json")
+### **v1.0.0** - Initial Release
+- ✅ Basic Discord bot functionality
+- ✅ YouTube streaming
+- ✅ Link submission system
+- ✅ Basic Discord commands
 
-# Start streaming
-streamer.start_streaming(target_duration=24*3600)  # 24 hours
+## 🐛 **Troubleshooting**
 
-# Stop streaming
-streamer.stop_streaming()
+### **Common Issues**
 
-# Get status
-status = streamer.get_status()
-print(f"Streaming: {status['is_streaming']}")
-print(f"Uptime: {status['uptime_formatted']}")
+**Bot doesn't respond to commands:**
+- Verify bot token is correct in configuration
+- Ensure bot has necessary permissions in Discord
+- Check that the bot is running and connected
 
-# Health check
-health = streamer.health_check()
-print(f"Status: {health['status']}")
+**No audio in voice channel:**
+- Install FFmpeg on your system
+- Check that voice channel has bot permissions
+- Verify Discord bot has "Speak" permission
+
+**Telegram bot not working:**
+- Verify bot token is valid
+- Check chat ID is correct
+- Ensure Telegram integration is enabled
+
+**Performance issues:**
+- Monitor system resources with health checks
+- Adjust cache settings in configuration
+- Consider upgrading hardware
+
+### **Debug Commands**
+```bash
+# Check system health
+python -c "from enhanced_health_monitor import HealthMonitor; HealthMonitor().check_all()"
+
+# Validate configuration
+python validate_discord_config.py
+
+# Test database connection
+python -c "from enhanced_multi_playlist_streamer import MultiPlaylistStreamer; s = MultiPlaylistStreamer()"
 ```
 
-### FFmpegBuilder Class
+## 📄 **License**
 
-```python
-# Initialize builder
-builder = FFmpegStreamBuilder("config.json")
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
-# Build streaming command
-cmd = builder.build_overlay_stream_cmd(
-    "video.mp4", 
-    "stream_key", 
-    "logo.png", 
-    "Now Playing: Video Title"
-)
+## 🙏 **Acknowledgments**
 
-# Execute command
-success = builder.execute_command(cmd, dry_run=False)
-```
+- **Discord.py** - Python Discord API wrapper
+- **yt-dlp** - YouTube video downloader
+- **FFmpeg** - Multimedia framework
+- **Flask** - Web framework
+- **SQLAlchemy** - Python SQL toolkit
 
-## 📞 Support
+## 📞 **Support**
 
-For support and questions:
-1. Check this README for common solutions
-2. Review log files for error messages
-3. Test individual components
-4. Open an issue with detailed error logs
-
-## 📄 License
-
-This project is created by MiniMax Agent. Use according to your needs and requirements.
+- **Issues**: [GitHub Issues](https://github.com/yourusername/discord-youtube-streamer/issues)
+- **Discussions**: [GitHub Discussions](https://github.com/yourusername/discord-youtube-streamer/discussions)
+- **Documentation**: [Wiki](https://github.com/yourusername/discord-youtube-streamer/wiki)
 
 ---
 
-**Happy Streaming! 🎬🚀**
+<div align="center">
 
-For updates and additional features, check the repository regularly or create custom modifications based on your specific requirements.
+**[🚀 Get Started](#-quick-start)** • **[📖 Documentation](#-documentation)** • **[🤝 Contribute](#-contributing)** • **[🐛 Report Bug](https://github.com/yourusername/discord-youtube-streamer/issues)** • **[💬 Support](https://github.com/yourusername/discord-youtube-streamer/discussions)**
+
+Made with ❤️ by MiniMax Agent
+
+</div>
