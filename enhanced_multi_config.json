@@ -120,9 +120,9 @@
     "max_requests_per_minute": 100
   },
   "telegram": {
-    "enabled": false,
-    "bot_token": "",
-    "chat_id": "",
+    "enabled": true,
+    "bot_token": "YOUR_BOT_TOKEN_HERE",
+    "chat_id": "YOUR_CHAT_ID_HERE",
     "admin_users": [],
     "notification_settings": {
       "stream_start": true,
