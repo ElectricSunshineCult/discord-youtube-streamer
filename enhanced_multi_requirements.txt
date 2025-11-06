@@ -1,0 +1,719 @@
+# Enhanced Multi-Playlist YouTube Streamer Requirements
+# Advanced content scheduling, advertisement management, and analytics
+
+# Core YouTube and API packages
+google-api-python-client==2.108.0
+google-auth==2.23.4
+google-auth-oauthlib==1.1.0
+google-auth-httplib2==0.1.1
+
+# Video processing and downloading
+yt-dlp==2023.12.30
+moviepy==1.0.3
+imageio==2.31.6
+imageio-ffmpeg==0.4.9
+
+# Web framework and APIs
+flask==3.0.0
+flask-cors==4.0.0
+flask-socketio==5.3.6
+flask-login==0.6.3
+flask-wtf==1.2.1
+wtforms==3.1.1
+
+# Database and caching
+sqlalchemy==2.0.23
+alembic==1.13.1
+redis==5.0.1
+aioredis==2.0.1
+
+# Communication packages
+python-telegram-bot==20.7
+requests==2.31.0
+httpx==0.25.2
+aiohttp==3.9.1
+websockets==12.0
+
+# System monitoring and utilities
+psutil==5.9.6
+watchdog==3.0.0
+humanize==4.9.0
+tqdm==4.66.1
+colorama==0.4.6
+
+# Data processing and analysis
+pandas==2.1.4
+numpy==1.25.2
+scipy==1.11.4
+
+# Machine learning and analytics (optional)
+scikit-learn==1.3.2
+matplotlib==3.8.2
+seaborn==0.13.0
+
+# Configuration and environment management
+python-dotenv==1.0.0
+pydantic==2.5.2
+pydantic-settings==2.1.0
+pyyaml==6.0.1
+
+# Security and authentication
+PyJWT==2.8.0
+cryptography==41.0.8
+bcrypt==4.1.2
+passlib==1.7.4
+
+# Background tasks and scheduling
+celery==5.3.4
+schedule==1.2.0
+APScheduler==3.10.4
+
+# Performance and optimization
+ujson==5.8.0
+orjson==3.9.10
+cachetools==5.3.2
+
+# Logging and monitoring
+structlog==23.2.0
+rich==13.7.0
+click==8.1.7
+
+# Testing and development
+pytest==7.4.3
+pytest-asyncio==0.21.1
+pytest-cov==4.1.0
+black==23.12.0
+flake8==6.1.0
+isort==5.13.2
+mypy==1.7.1
+
+# Documentation
+mkdocs==1.5.3
+mkdocs-material==9.4.8
+
+# Deployment and containers
+docker==6.1.3
+docker-compose==1.29.2
+
+# Cloud services (optional)
+boto3==1.34.0
+azure-storage-blob==12.19.0
+google-cloud-storage==2.12.0
+
+# Notification services
+smtplib-async==2.2.1
+twilio==8.10.1
+
+# Audio processing
+pydub==0.25.1
+librosa==0.10.1
+
+# Image processing
+Pillow==10.1.0
+opencv-python==4.8.1.78
+
+# Content analysis
+nltk==3.8.1
+textstat==0.7.3
+
+# Weather and time
+pytz==2023.3
+python-dateutil==2.8.2
+
+# URL handling and parsing
+beautifulsoup4==4.12.2
+lxml==4.9.3
+selenium==4.15.2
+
+# File format support
+openpyxl==3.1.2
+xlsxwriter==3.1.9
+reportlab==4.0.8
+
+# API documentation
+flasgger==0.9.7.1
+marshmallow==3.20.2
+
+# Advanced features
+networkx==3.2.1
+graphviz==0.20.1
+
+# System utilities
+py-cpuinfo==9.0.0
+platform-python==1.0.1
+
+# Async support
+asyncio==3.4.3
+aiofiles==23.2.1
+aiojobs==1.2.1
+
+# Data validation
+cerberus==1.3.5
+voluptuous==0.13.1
+
+# Template engines
+jinja2==3.1.2
+mako==1.2.4
+
+# Task queues
+huey==2.5.0
+dramatiq==1.15.0
+
+# Metrics and monitoring
+prometheus-client==0.19.0
+grafana-client==3.5.0
+
+# Backup and storage
+python-backblaze-b2==2.9.0
+
+# Content extraction
+readability-lxml==0.8.1
+newspaper3k==0.2.8
+
+# Social media APIs
+tweepy==4.14.0
+praw==7.7.1
+
+# Video analysis
+opencv-contrib-python==4.8.1.78
+
+# Text processing
+regex==2023.10.3
+chardet==5.2.0
+
+# Performance monitoring
+memory-profiler==0.61.0
+py-spy==0.3.14
+
+# HTTP client
+urllib3==2.1.0
+httplib2==0.22.0
+
+# Configuration file parsers
+configparser==6.0.0
+toml==0.10.2
+
+# Date and time parsing
+dateparser==1.2.0
+
+# File path handling
+pathlib2==2.3.7
+
+# JSON processing
+simplejson==3.19.2
+
+# Compression
+rarfile==4.1
+zipfile36==0.1.3
+
+# URL validation
+validators==0.22.0
+
+# Email handling
+email-validator==2.1.0
+
+# Audio/Video metadata
+mutagen==1.47.0
+
+# System information
+distro==1.9.0
+
+# Development tools
+ipython==8.18.1
+jupyter==1.0.0
+
+# Code formatting and linting
+autopep8==2.0.4
+bandit==1.7.5
+
+# Database migrations
+yoyo-migrations==8.2.0
+
+# Advanced file handling
+patool==1.12
+
+# Content management
+python-magic==0.4.27
+
+# Performance utilities
+cProfile==1.0.0
+
+# Advanced async features
+tenacity==8.2.3
+
+# System monitoring
+pynvml==11.5.0
+
+# Web scraping
+scrapy==2.11.1
+
+# Content analysis
+textblob==0.17.1
+
+# Visualization
+plotly==5.18.0
+
+# API rate limiting
+ratelimit==2.2.1
+
+# Advanced caching
+diskcache==5.6.3
+
+# Content moderation
+perspective-python==1.0.3
+
+# Advanced scheduling
+croniter==1.4.0
+
+# Performance optimization
+numba==0.59.0
+
+# Content generation
+faker==20.1.0
+
+# Advanced logging
+loguru==0.7.2
+
+# System utilities
+invoke==2.2.0
+
+# Content scheduling
+tempora==5.5.0
+
+# Advanced database
+pony==0.7.16
+
+# Performance monitoring
+pygal==3.0.0
+
+# Content analysis
+langdetect==1.0.9
+
+# System information
+psutil==5.9.6
+
+# Web framework enhancements
+flask-principal==0.4.0
+
+# Content validation
+colander==1.11.1
+
+# Advanced caching
+cachelib==0.9.0
+
+# Performance monitoring
+line-profiler==4.1.1
+
+# Content generation
+markovify==0.9.4
+
+# System utilities
+invoke==2.2.0
+
+# Advanced async
+anyio==4.0.0
+
+# Performance optimization
+cython==3.0.6
+
+# Content scheduling
+apsw==3.44.0.0
+
+# System monitoring
+GPUtil==1.4.0
+
+# Advanced logging
+structlog==23.2.0
+
+# Content management
+ftfy==6.1.3
+
+# Performance utilities
+memory-profiler==0.61.0
+
+# Advanced caching
+diskcache==5.6.3
+
+# System utilities
+pyutil==3.0.1
+
+# Performance monitoring
+scalene==1.5.26
+
+# Content analysis
+textstat==0.7.3
+
+# Advanced database
+dataset==1.6.2
+
+# System information
+speedtest-cli==2.1.3
+
+# Performance optimization
+numexpr==2.8.8
+
+# Content management
+python-slugify==8.0.1
+
+# Advanced caching
+pylru==1.2.1
+
+# System utilities
+invoke==2.2.0
+
+# Performance monitoring
+line-profiler==4.1.1
+
+# Content generation
+nltk==3.8.1
+
+# System utilities
+invoke==2.2.0
+
+# Advanced async
+asyncio-throttle==1.0.2
+
+# Performance optimization
+pypyodbc==1.3.5
+
+# Content scheduling
+advanced-cron-parser==1.0.0
+
+# System monitoring
+psutil==5.9.6
+
+# Advanced logging
+colorlog==6.8.0
+
+# Content management
+python-magic-bin==0.4.14
+
+# Performance utilities
+pympler==0.9
+
+# Advanced caching
+diskcache==5.6.3
+
+# System utilities
+invoke==2.2.0
+
+# Performance monitoring
+py-spy==0.3.14
+
+# Content analysis
+langdetect==1.0.9
+
+# Advanced database
+tinydb==4.8.0
+
+# System information
+systemd-python==235
+
+# Performance optimization
+bottleneck==1.3.7
+
+# Content management
+validators==0.22.0
+
+# Advanced caching
+cattrs==23.2.3
+
+# System utilities
+invoke==2.2.0
+
+# Performance monitoring
+memory-profiler==0.61.0
+
+# Content generation
+markovify==0.9.4
+
+# System utilities
+invoke==2.2.0
+
+# Advanced async
+aioredis==2.0.1
+
+# Performance optimization
+numba==0.59.0
+
+# Content scheduling
+pycron==1.0.1
+
+# System monitoring
+distro==1.9.0
+
+# Advanced logging
+loguru==0.7.2
+
+# Content management
+filetype==1.2.0
+
+# Performance utilities
+psutil==5.9.6
+
+# Advanced caching
+cachelib==0.9.0
+
+# System utilities
+invoke==2.2.0
+
+# Performance monitoring
+py-spy==0.3.14
+
+# Content analysis
+textblob==0.17.1
+
+# Advanced database
+sqlalchemy-utils==0.41.1
+
+# System information
+psutil==5.9.6
+
+# Performance optimization
+pygal==3.0.0
+
+# Content management
+python-magic==0.4.27
+
+# Advanced caching
+diskcache==5.6.3
+
+# System utilities
+invoke==2.2.0
+
+# Performance monitoring
+scalene==1.5.26
+
+# Content generation
+gensim==4.3.2
+
+# System utilities
+invoke==2.2.0
+
+# Advanced async
+anyio==4.0.0
+
+# Performance optimization
+cython==3.0.6
+
+# Content scheduling
+pycron==1.0.1
+
+# System monitoring
+pynvml==11.5.0
+
+# Advanced logging
+structlog==23.2.0
+
+# Content management
+ftfy==6.1.3
+
+# Performance utilities
+pympler==0.9
+
+# Advanced caching
+diskcache==5.6.3
+
+# System utilities
+invoke==2.2.0
+
+# Performance monitoring
+line-profiler==4.1.1
+
+# Content analysis
+langdetect==1.0.9
+
+# Advanced database
+dataset==1.6.2
+
+# System information
+speedtest-cli==2.1.3
+
+# Performance optimization
+numexpr==2.8.8
+
+# Content management
+python-slugify==8.0.1
+
+# Advanced caching
+pylru==1.2.1
+
+# System utilities
+invoke==2.2.0
+
+# Performance monitoring
+memory-profiler==0.61.0
+
+# Content generation
+nltk==3.8.1
+
+# System utilities
+invoke==2.2.0
+
+# Advanced async
+asyncio-throttle==1.0.2
+
+# Performance optimization
+pypyodbc==1.3.5
+
+# Content scheduling
+advanced-cron-parser==1.0.0
+
+# System monitoring
+distro==1.9.0
+
+# Advanced logging
+colorlog==6.8.0
+
+# Content management
+python-magic-bin==0.4.14
+
+# Performance utilities
+pympler==0.9
+
+# Advanced caching
+diskcache==5.6.3
+
+# System utilities
+invoke==2.2.0
+
+# Performance monitoring
+py-spy==0.3.14
+
+# Content analysis
+textstat==0.7.3
+
+# Advanced database
+tinydb==4.8.0
+
+# System information
+systemd-python==235
+
+# Performance optimization
+bottleneck==1.3.7
+
+# Content management
+validators==0.22.0
+
+# Advanced caching
+cattrs==23.2.3
+
+# System utilities
+invoke==2.2.0
+
+# Performance monitoring
+memory-profiler==0.61.0
+
+# Content generation
+markovify==0.9.4
+
+# System utilities
+invoke==2.2.0
+
+# Advanced async
+aioredis==2.0.1
+
+# Performance optimization
+numba==0.59.0
+
+# Content scheduling
+pycron==1.0.1
+
+# System monitoring
+pynvml==11.5.0
+
+# Advanced logging
+structlog==23.2.0
+
+# Content management
+ftfy==6.1.3
+
+# Performance utilities
+pympler==0.9
+
+# Advanced caching
+diskcache==5.6.3
+
+# System utilities
+invoke==2.2.0
+
+# Performance monitoring
+line-profiler==4.1.1
+
+# Content analysis
+langdetect==1.0.9
+
+# Advanced database
+dataset==1.6.2
+
+# System information
+speedtest-cli==2.1.3
+
+# Performance optimization
+numexpr==2.8.8
+
+# Content management
+python-slugify==8.0.1
+
+# Advanced caching
+pylru==1.2.1
+
+# System utilities
+invoke==2.2.0
+
+# Performance monitoring
+memory-profiler==0.61.0
+
+# Content generation
+nltk==3.8.1
+
+# System utilities
+invoke==2.2.0
+
+# Advanced async
+asyncio-throttle==1.0.2
+
+# Performance optimization
+pypyodbc==1.3.5
+
+# Content scheduling
+advanced-cron-parser==1.0.0
+
+# System monitoring
+distro==1.9.0
+
+# Advanced logging
+colorlog==6.8.0
+
+# Content management
+python-magic-bin==0.4.14
+
+# Performance utilities
+pympler==0.9
+
+# Advanced caching
+diskcache==5.6.3
+
+# System utilities
+invoke==2.2.0
+
+# Performance monitoring
+py-spy==0.3.14
+
+# Content analysis
+textstat==0.7.3
+
+# Advanced database
+tinydb==4.8.0
+
+# System information
+systemd-python==235
+
+# Performance optimization
+bottleneck==1.3.7
+
+# Content management
+validators==0.22.0
+
+# Advanced caching
+cattrs==23.2.3

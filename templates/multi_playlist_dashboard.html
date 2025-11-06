@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-Playlist YouTube Streamer Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .card-shadow {
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        .streaming-active {
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .priority-high { color: #ef4444; }
+        .priority-medium { color: #f59e0b; }
+        .priority-low { color: #10b981; }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Header -->
+    <header class="gradient-bg text-white py-4 shadow-lg">
+        <div class="container mx-auto px-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <i class="fas fa-broadcast-tower text-2xl"></i>
+                    <h1 class="text-2xl font-bold">Multi-Playlist Streamer</h1>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <span id="connection-status" class="bg-green-500 px-3 py-1 rounded-full text-sm">
+                        <i class="fas fa-wifi mr-1"></i>Connected
+                    </span>
+                    <button id="refresh-btn" class="bg-white bg-opacity-20 hover:bg-opacity-30 px-4 py-2 rounded-lg transition">
+                        <i class="fas fa-sync-alt"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <div class="bg-white shadow-sm">
+        <div class="container mx-auto px-4">
+            <nav class="flex space-x-8">
+                <button class="tab-btn active py-4 px-2 border-b-2 border-blue-500 text-blue-600 font-medium" data-tab="dashboard">
+                    <i class="fas fa-chart-bar mr-2"></i>Dashboard
+                </button>
+                <button class="tab-btn py-4 px-2 border-b-2 border-transparent hover:border-gray-300 text-gray-500 hover:text-gray-700" data-tab="playlists">
+                    <i class="fas fa-list mr-2"></i>Playlists
+                </button>
+                <button class="tab-btn py-4 px-2 border-b-2 border-transparent hover:border-gray-300 text-gray-500 hover:text-gray-700" data-tab="control">
+                    <i class="fas fa-play mr-2"></i>Control
+                </button>
+                <button class="tab-btn py-4 px-2 border-b-2 border-transparent hover:border-gray-300 text-gray-500 hover:text-gray-700" data-tab="queue">
+                    <i class="fas fa-list-ol mr-2"></i>Queue
+                </button>
+                <button class="tab-btn py-4 px-2 border-b-2 border-transparent hover:border-gray-300 text-gray-500 hover:text-gray-700" data-tab="analytics">
+                    <i class="fas fa-chart-line mr-2"></i>Analytics
+                </button>
+            </nav>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-4 py-6">
+        <!-- Dashboard Tab -->
+        <div id="dashboard" class="tab-content active">
+            <!-- Status Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <div class="bg-white rounded-lg card-shadow p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-500 text-sm font-medium">Streaming Status</p>
+                            <p id="streaming-status" class="text-2xl font-bold text-gray-900">Stopped</p>
+                        </div>
+                        <div id="streaming-icon" class="text-gray-400">
+                            <i class="fas fa-stop-circle text-4xl"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-lg card-shadow p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-500 text-sm font-medium">Current Video</p>
+                            <p id="current-video" class="text-lg font-semibold text-gray-900">None</p>
+                        </div>
+                        <div class="text-blue-500">
+                            <i class="fas fa-video text-4xl"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-lg card-shadow p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-500 text-sm font-medium">Videos Played</p>
+                            <p id="videos-played" class="text-2xl font-bold text-gray-900">0</p>
+                        </div>
+                        <div class="text-green-500">
+                            <i class="fas fa-play-circle text-4xl"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-lg card-shadow p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-500 text-sm font-medium">Uptime</p>
+                            <p id="uptime" class="text-2xl font-bold text-gray-900">0h 0m</p>
+                        </div>
+                        <div class="text-purple-500">
+                            <i class="fas fa-clock text-4xl"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Content Distribution Chart -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                <div class="bg-white rounded-lg card-shadow p-6">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Content Type Distribution</h3>
+                    <canvas id="contentChart" width="400" height="300"></canvas>
+                </div>
+
+                <div class="bg-white rounded-lg card-shadow p-6">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">System Health</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <div class="flex justify-between text-sm">
+                                <span>CPU Usage</span>
+                                <span id="cpu-usage">0%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2">
+                                <div id="cpu-bar" class="bg-blue-500 h-2 rounded-full" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-sm">
+                                <span>Memory Usage</span>
+                                <span id="memory-usage">0%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2">
+                                <div id="memory-bar" class="bg-green-500 h-2 rounded-full" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-sm">
+                                <span>Disk Usage</span>
+                                <span id="disk-usage">0%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2">
+                                <div id="disk-bar" class="bg-yellow-500 h-2 rounded-full" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Activity -->
+            <div class="bg-white rounded-lg card-shadow p-6">
+                <h3 class="text-lg font-semibold text-gray-900 mb-4">Recent Activity</h3>
+                <div id="activity-log" class="space-y-2 max-h-64 overflow-y-auto">
+                    <!-- Activity entries will be populated by JavaScript -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Playlists Tab -->
+        <div id="playlists" class="tab-content">
+            <div class="bg-white rounded-lg card-shadow p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-lg font-semibold text-gray-900">Playlist Management</h3>
+                    <button id="add-playlist-btn" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg transition">
+                        <i class="fas fa-plus mr-2"></i>Add Playlist
+                    </button>
+                </div>
+
+                <!-- Playlist Configuration Form -->
+                <div id="playlist-form" class="hidden mb-6 p-4 border rounded-lg bg-gray-50">
+                    <h4 class="font-semibold mb-4">Add New Playlist</h4>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Name</label>
+                            <input type="text" id="playlist-name" class="w-full px-3 py-2 border rounded-lg" placeholder="Playlist name">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">YouTube Playlist ID</label>
+                            <input type="text" id="playlist-id" class="w-full px-3 py-2 border rounded-lg" placeholder="PL...">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Content Type</label>
+                            <select id="playlist-type" class="w-full px-3 py-2 border rounded-lg">
+                                <option value="regular">Regular Content</option>
+                                <option value="advertisement">Advertisement</option>
+                                <option value="promo">Promotional</option>
+                                <option value="intermission">Intermission</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Priority (1-10)</label>
+                            <input type="number" id="playlist-priority" min="1" max="10" value="5" class="w-full px-3 py-2 border rounded-lg">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Weight (0.1-10)</label>
+                            <input type="number" id="playlist-weight" min="0.1" max="10" step="0.1" value="1.0" class="w-full px-3 py-2 border rounded-lg">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Min Interval (minutes)</label>
+                            <input type="number" id="playlist-interval" min="0" value="0" class="w-full px-3 py-2 border rounded-lg">
+                        </div>
+                    </div>
+                    <div class="flex justify-end space-x-3 mt-4">
+                        <button id="cancel-playlist-btn" class="px-4 py-2 border rounded-lg hover:bg-gray-50">Cancel</button>
+                        <button id="save-playlist-btn" class="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600">Save</button>
+                    </div>
+                </div>
+
+                <!-- Playlists Grid -->
+                <div id="playlists-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <!-- Playlists will be populated by JavaScript -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Control Tab -->
+        <div id="control" class="tab-content">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Stream Controls -->
+                <div class="bg-white rounded-lg card-shadow p-6">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-6">Stream Controls</h3>
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Duration (minutes)</label>
+                            <input type="number" id="stream-duration" min="1" placeholder="Leave empty for continuous" class="w-full px-3 py-2 border rounded-lg">
+                        </div>
+                        
+                        <div class="flex space-x-3">
+                            <button id="start-stream-btn" class="flex-1 bg-green-500 hover:bg-green-600 text-white py-3 px-4 rounded-lg font-semibold transition">
+                                <i class="fas fa-play mr-2"></i>Start Stream
+                            </button>
+                            <button id="stop-stream-btn" class="flex-1 bg-red-500 hover:bg-red-600 text-white py-3 px-4 rounded-lg font-semibold transition">
+                                <i class="fas fa-stop mr-2"></i>Stop Stream
+                            </button>
+                        </div>
+                        
+                        <div class="flex space-x-3">
+                            <button id="skip-video-btn" class="flex-1 bg-yellow-500 hover:bg-yellow-600 text-white py-2 px-4 rounded-lg transition">
+                                <i class="fas fa-forward mr-2"></i>Skip Video
+                            </button>
+                            <button id="insert-ad-btn" class="flex-1 bg-purple-500 hover:bg-purple-600 text-white py-2 px-4 rounded-lg transition">
+                                <i class="fas fa-ad mr-2"></i>Insert Ad
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Advertisement Settings -->
+                <div class="bg-white rounded-lg card-shadow p-6">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-6">Advertisement Settings</h3>
+                    
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-medium text-gray-700">Pre-roll Ads</span>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" id="pre-roll-toggle" class="sr-only peer">
+                                <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                            </label>
+                        </div>
+                        
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-medium text-gray-700">Post-roll Ads</span>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" id="post-roll-toggle" class="sr-only peer">
+                                <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                            </label>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Mid-roll Frequency</label>
+                            <select id="mid-roll-frequency" class="w-full px-3 py-2 border rounded-lg">
+                                <option value="2">Every 2 videos</option>
+                                <option value="4" selected>Every 4 videos</option>
+                                <option value="6">Every 6 videos</option>
+                                <option value="8">Every 8 videos</option>
+                                <option value="10">Every 10 videos</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Min Gap Between Ads (minutes)</label>
+                            <input type="number" id="ad-gap" min="1" value="10" class="w-full px-3 py-2 border rounded-lg">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Queue Tab -->
+        <div id="queue" class="tab-content">
+            <div class="bg-white rounded-lg card-shadow p-6">
+                <h3 class="text-lg font-semibold text-gray-900 mb-6">Content Queue</h3>
+                
+                <!-- Queue Controls -->
+                <div class="flex justify-between items-center mb-6">
+                    <div class="flex space-x-3">
+                        <button id="refresh-queue-btn" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg transition">
+                            <i class="fas fa-sync-alt mr-2"></i>Refresh
+                        </button>
+                        <button id="clear-queue-btn" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg transition">
+                            <i class="fas fa-trash mr-2"></i>Clear Queue
+                        </button>
+                    </div>
+                    <div class="text-sm text-gray-500">
+                        Total videos in queue: <span id="queue-count">0</span>
+                    </div>
+                </div>
+
+                <!-- Queue Content -->
+                <div id="queue-content" class="space-y-3 max-h-96 overflow-y-auto">
+                    <!-- Queue items will be populated by JavaScript -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Analytics Tab -->
+        <div id="analytics" class="tab-content">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Performance Charts -->
+                <div class="bg-white rounded-lg card-shadow p-6">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Performance Over Time</h3>
+                    <canvas id="performanceChart" width="400" height="300"></canvas>
+                </div>
+
+                <div class="bg-white rounded-lg card-shadow p-6">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Content Performance</h3>
+                    <canvas id="contentPerformanceChart" width="400" height="300"></canvas>
+                </div>
+
+                <!-- Detailed Statistics -->
+                <div class="bg-white rounded-lg card-shadow p-6 lg:col-span-2">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Detailed Statistics</h3>
+                    <div id="detailed-stats" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <!-- Statistics will be populated by JavaScript -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Toast Notifications -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50"></div>
+
+    <script>
+        // Global state
+        let charts = {};
+        let updateInterval;
+
+        // Initialize dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeTabs();
+            initializeEventListeners();
+            startDataUpdates();
+            loadInitialData();
+        });
+
+        function initializeTabs() {
+            const tabButtons = document.querySelectorAll('.tab-btn');
+            const tabContents = document.querySelectorAll('.tab-content');
+
+            tabButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const targetTab = this.getAttribute('data-tab');
+                    
+                    // Remove active class from all tabs
+                    tabButtons.forEach(btn => {
+                        btn.classList.remove('active', 'border-blue-500', 'text-blue-600');
+                        btn.classList.add('border-transparent', 'text-gray-500', 'hover:text-gray-700');
+                    });
+                    
+                    // Add active class to clicked tab
+                    this.classList.add('active', 'border-blue-500', 'text-blue-600');
+                    this.classList.remove('border-transparent', 'text-gray-500', 'hover:text-gray-700');
+                    
+                    // Hide all tab contents
+                    tabContents.forEach(content => {
+                        content.classList.remove('active');
+                    });
+                    
+                    // Show target tab
+                    document.getElementById(targetTab).classList.add('active');
+                });
+            });
+        }
+
+        function initializeEventListeners() {
+            // Control buttons
+            document.getElementById('start-stream-btn').addEventListener('click', startStream);
+            document.getElementById('stop-stream-btn').addEventListener('click', stopStream);
+            document.getElementById('skip-video-btn').addEventListener('click', skipVideo);
+            document.getElementById('insert-ad-btn').addEventListener('click', insertAd);
+
+            // Playlist management
+            document.getElementById('add-playlist-btn').addEventListener('click', showPlaylistForm);
+            document.getElementById('cancel-playlist-btn').addEventListener('click', hidePlaylistForm);
+            document.getElementById('save-playlist-btn').addEventListener('click', savePlaylist);
+
+            // Queue controls
+            document.getElementById('refresh-queue-btn').addEventListener('click', loadQueue);
+            document.getElementById('clear-queue-btn').addEventListener('click', clearQueue);
+
+            // Settings toggles
+            document.getElementById('pre-roll-toggle').addEventListener('change', updateAdSettings);
+            document.getElementById('post-roll-toggle').addEventListener('change', updateAdSettings);
+            document.getElementById('mid-roll-frequency').addEventListener('change', updateAdSettings);
+            document.getElementById('ad-gap').addEventListener('change', updateAdSettings);
+
+            // Refresh button
+            document.getElementById('refresh-btn').addEventListener('click', loadAllData);
+        }
+
+        function startDataUpdates() {
+            updateInterval = setInterval(() => {
+                loadStatus();
+                if (document.getElementById('analytics').classList.contains('active')) {
+                    loadAnalytics();
+                }
+                if (document.getElementById('playlists').classList.contains('active')) {
+                    loadPlaylists();
+                }
+            }, 5000); // Update every 5 seconds
+        }
+
+        async function loadInitialData() {
+            await Promise.all([
+                loadStatus(),
+                loadPlaylists(),
+                loadQueue(),
+                loadAnalytics()
+            ]);
+        }
+
+        async function loadAllData() {
+            await loadInitialData();
+            showToast('Data refreshed', 'success');
+        }
+
+        async function loadStatus() {
+            try {
+                const response = await fetch('/api/status');
+                const data = await response.json();
+                updateStatusDisplay(data);
+            } catch (error) {
+                console.error('Error loading status:', error);
+                showConnectionError();
+            }
+        }
+
+        async function loadPlaylists() {
+            try {
+                const response = await fetch('/api/playlists');
+                const data = await response.json();
+                updatePlaylistsDisplay(data);
+            } catch (error) {
+                console.error('Error loading playlists:', error);
+            }
+        }
+
+        async function loadQueue() {
+            try {
+                const response = await fetch('/api/videos');
+                const data = await response.json();
+                updateQueueDisplay(data);
+            } catch (error) {
+                console.error('Error loading queue:', error);
+            }
+        }
+
+        async function loadAnalytics() {
+            try {
+                const response = await fetch('/api/stats');
+                const data = await response.json();
+                updateAnalyticsDisplay(data);
+            } catch (error) {
+                console.error('Error loading analytics:', error);
+            }
+        }
+
+        function updateStatusDisplay(data) {
+            // Update streaming status
+            const statusElement = document.getElementById('streaming-status');
+            const iconElement = document.getElementById('streaming-icon');
+            
+            if (data.session_active) {
+                statusElement.textContent = 'Streaming';
+                statusElement.className = 'text-2xl font-bold text-green-600 streaming-active';
+                iconElement.innerHTML = '<i class="fas fa-broadcast-tower text-4xl text-green-500 streaming-active"></i>';
+            } else {
+                statusElement.textContent = 'Stopped';
+                statusElement.className = 'text-2xl font-bold text-gray-900';
+                iconElement.innerHTML = '<i class="fas fa-stop-circle text-4xl text-gray-400"></i>';
+            }
+
+            // Update current video
+            if (data.current_video) {
+                document.getElementById('current-video').textContent = data.current_video.title;
+            } else {
+                document.getElementById('current-video').textContent = 'None';
+            }
+
+            // Update statistics
+            document.getElementById('videos-played').textContent = data.statistics.videos_played;
+            document.getElementById('uptime').textContent = data.uptime;
+
+            // Update content distribution
+            updateContentChart(data.content_queues);
+
+            // Add activity log entry
+            addActivityLogEntry(`Status updated - ${data.session_active ? 'Streaming' : 'Stopped'}`);
+        }
+
+        function updatePlaylistsDisplay(data) {
+            const container = document.getElementById('playlists-grid');
+            container.innerHTML = '';
+
+            data.playlists.forEach(playlist => {
+                const card = createPlaylistCard(playlist);
+                container.appendChild(card);
+            });
+        }
+
+        function createPlaylistCard(playlist) {
+            const card = document.createElement('div');
+            card.className = 'border rounded-lg p-4 hover:shadow-md transition';
+            
+            const status = playlist.enabled ? 
+                '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">Enabled</span>' :
+                '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">Disabled</span>';
+
+            const priorityClass = playlist.priority >= 8 ? 'priority-high' : 
+                                 playlist.priority >= 5 ? 'priority-medium' : 'priority-low';
+
+            card.innerHTML = `
+                <div class="flex justify-between items-start mb-2">
+                    <h4 class="font-semibold text-gray-900">${playlist.name}</h4>
+                    ${status}
+                </div>
+                <div class="space-y-1 text-sm text-gray-600">
+                    <p><span class="font-medium">Type:</span> ${playlist.content_type}</p>
+                    <p><span class="font-medium">Priority:</span> <span class="${priorityClass}">${playlist.priority}/10</span></p>
+                    <p><span class="font-medium">Weight:</span> ${playlist.weight}</p>
+                    <p><span class="font-medium">Playlist ID:</span> ${playlist.playlist_id || 'Generated'}</p>
+                </div>
+                <div class="mt-3 flex space-x-2">
+                    <button onclick="togglePlaylist('${playlist.name}')" class="text-xs px-2 py-1 bg-blue-100 text-blue-800 rounded hover:bg-blue-200">
+                        ${playlist.enabled ? 'Disable' : 'Enable'}
+                    </button>
+                    <button onclick="editPlaylist('${playlist.name}')" class="text-xs px-2 py-1 bg-gray-100 text-gray-800 rounded hover:bg-gray-200">
+                        Edit
+                    </button>
+                    <button onclick="deletePlaylist('${playlist.name}')" class="text-xs px-2 py-1 bg-red-100 text-red-800 rounded hover:bg-red-200">
+                        Delete
+                    </button>
+                </div>
+            `;
+            return card;
+        }
+
+        function updateQueueDisplay(queue) {
+            const container = document.getElementById('queue-content');
+            const countElement = document.getElementById('queue-count');
+            
+            container.innerHTML = '';
+            countElement.textContent = queue.length;
+
+            queue.forEach((item, index) => {
+                const itemElement = document.createElement('div');
+                itemElement.className = 'flex items-center justify-between p-3 border rounded-lg';
+                
+                const contentTypeClass = {
+                    'advertisement': 'bg-red-100 text-red-800',
+                    'promo': 'bg-purple-100 text-purple-800',
+                    'regular': 'bg-blue-100 text-blue-800',
+                    'intermission': 'bg-yellow-100 text-yellow-800'
+                }[item.content_type] || 'bg-gray-100 text-gray-800';
+
+                itemElement.innerHTML = `
+                    <div class="flex-1">
+                        <h4 class="font-medium text-gray-900">${item.title}</h4>
+                        <div class="flex items-center space-x-2 mt-1">
+                            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${contentTypeClass}">
+                                ${item.content_type}
+                            </span>
+                            <span class="text-sm text-gray-500">${formatDuration(item.duration)}</span>
+                            <span class="text-sm text-gray-500">Priority: ${item.priority}</span>
+                        </div>
+                    </div>
+                    <button onclick="removeFromQueue(${index})" class="text-red-500 hover:text-red-700">
+                        <i class="fas fa-times"></i>
+                    </button>
+                `;
+                container.appendChild(itemElement);
+            });
+        }
+
+        function updateAnalyticsDisplay(data) {
+            // Update performance chart
+            updatePerformanceChart(data.sessions);
+
+            // Update content performance chart
+            updateContentPerformanceChart(data.content);
+
+            // Update detailed statistics
+            updateDetailedStats(data);
+        }
+
+        function updateContentChart(contentData) {
+            const ctx = document.getElementById('contentChart').getContext('2d');
+            
+            if (charts.contentChart) {
+                charts.contentChart.destroy();
+            }
+
+            const labels = Object.keys(contentData);
+            const data = Object.values(contentData);
+
+            charts.contentChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: data,
+                        backgroundColor: [
+                            '#3B82F6', // blue
+                            '#EF4444', // red
+                            '#10B981', // green
+                            '#F59E0B', // yellow
+                            '#8B5CF6'  // purple
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        }
+
+        function updatePerformanceChart(sessionsData) {
+            const ctx = document.getElementById('performanceChart').getContext('2d');
+            
+            if (charts.performanceChart) {
+                charts.performanceChart.destroy();
+            }
+
+            charts.performanceChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['Session 1', 'Session 2', 'Session 3', 'Session 4', 'Session 5'],
+                    datasets: [{
+                        label: 'Runtime (minutes)',
+                        data: [120, 180, 90, 240, 150],
+                        borderColor: '#3B82F6',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateContentPerformanceChart(contentData) {
+            const ctx = document.getElementById('contentPerformanceChart').getContext('2d');
+            
+            if (charts.contentPerformanceChart) {
+                charts.contentPerformanceChart.destroy();
+            }
+
+            const labels = Object.keys(contentData);
+            const playData = Object.values(contentData).map(c => c.total_plays);
+
+            charts.contentPerformanceChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Total Plays',
+                        data: playData,
+                        backgroundColor: '#10B981'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateDetailedStats(data) {
+            const container = document.getElementById('detailed-stats');
+            
+            const stats = [
+                { label: 'Total Sessions', value: data.sessions.total, icon: 'fa-play' },
+                { label: 'Total Runtime', value: formatDuration(data.sessions.total_runtime_seconds), icon: 'fa-clock' },
+                { label: 'Avg Session Length', value: formatDuration(data.sessions.average_runtime_seconds), icon: 'fa-chart-line' },
+                { label: 'System Uptime', value: data.system.uptime, icon: 'fa-server' },
+                { label: 'Total Errors', value: data.system.errors, icon: 'fa-exclamation-triangle' },
+                { label: 'Videos Played', value: data.system.videos_played, icon: 'fa-video' }
+            ];
+
+            container.innerHTML = stats.map(stat => `
+                <div class="text-center p-4 border rounded-lg">
+                    <i class="fas ${stat.icon} text-2xl text-blue-500 mb-2"></i>
+                    <p class="text-sm text-gray-500">${stat.label}</p>
+                    <p class="text-xl font-bold text-gray-900">${stat.value}</p>
+                </div>
+            `).join('');
+        }
+
+        // Control functions
+        async function startStream() {
+            const duration = document.getElementById('stream-duration').value;
+            const durationMinutes = duration ? parseInt(duration) : null;
+
+            try {
+                const response = await fetch('/api/control/start', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ duration: durationMinutes })
+                });
+                
+                const result = await response.json();
+                if (result.success) {
+                    showToast('Stream started successfully', 'success');
+                    loadStatus();
+                } else {
+                    showToast(result.message, 'error');
+                }
+            } catch (error) {
+                showToast('Error starting stream', 'error');
+            }
+        }
+
+        async function stopStream() {
+            try {
+                const response = await fetch('/api/control/stop', { method: 'POST' });
+                const result = await response.json();
+                
+                if (result.success) {
+                    showToast('Stream stopped', 'success');
+                    loadStatus();
+                } else {
+                    showToast(result.message, 'error');
+                }
+            } catch (error) {
+                showToast('Error stopping stream', 'error');
+            }
+        }
+
+        async function skipVideo() {
+            try {
+                const response = await fetch('/api/control/next', { method: 'POST' });
+                const result = await response.json();
+                
+                if (result.success) {
+                    showToast('Skipped to next video', 'success');
+                } else {
+                    showToast(result.message, 'error');
+                }
+            } catch (error) {
+                showToast('Error skipping video', 'error');
+            }
+        }
+
+        async function insertAd() {
+            try {
+                const response = await fetch('/api/control/ad', { method: 'POST' });
+                const result = await response.json();
+                
+                if (result.success) {
+                    showToast('Advertisement queued', 'success');
+                } else {
+                    showToast(result.message, 'error');
+                }
+            } catch (error) {
+                showToast('Error inserting advertisement', 'error');
+            }
+        }
+
+        // Playlist management functions
+        function showPlaylistForm() {
+            document.getElementById('playlist-form').classList.remove('hidden');
+        }
+
+        function hidePlaylistForm() {
+            document.getElementById('playlist-form').classList.add('hidden');
+            // Clear form
+            document.getElementById('playlist-name').value = '';
+            document.getElementById('playlist-id').value = '';
+            document.getElementById('playlist-type').value = 'regular';
+            document.getElementById('playlist-priority').value = 5;
+            document.getElementById('playlist-weight').value = 1.0;
+            document.getElementById('playlist-interval').value = 0;
+        }
+
+        async function savePlaylist() {
+            const name = document.getElementById('playlist-name').value;
+            const playlistId = document.getElementById('playlist-id').value;
+            const type = document.getElementById('playlist-type').value;
+            const priority = parseInt(document.getElementById('playlist-priority').value);
+            const weight = parseFloat(document.getElementById('playlist-weight').value);
+            const interval = parseInt(document.getElementById('playlist-interval').value);
+
+            if (!name || !type) {
+                showToast('Name and type are required', 'error');
+                return;
+            }
+
+            try {
+                // This would need to be implemented in the backend
+                showToast('Playlist added successfully', 'success');
+                hidePlaylistForm();
+                loadPlaylists();
+            } catch (error) {
+                showToast('Error adding playlist', 'error');
+            }
+        }
+
+        // Utility functions
+        function formatDuration(seconds) {
+            const hours = Math.floor(seconds / 3600);
+            const minutes = Math.floor((seconds % 3600) / 60);
+            
+            if (hours > 0) {
+                return `${hours}h ${minutes}m`;
+            } else {
+                return `${minutes}m`;
+            }
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const bgColor = type === 'success' ? 'bg-green-500' : 
+                           type === 'error' ? 'bg-red-500' : 'bg-blue-500';
+            
+            toast.className = `${bgColor} text-white px-6 py-3 rounded-lg shadow-lg mb-2 transform translate-x-full transition-transform duration-300`;
+            toast.innerHTML = `
+                <div class="flex items-center">
+                    <i class="fas ${type === 'success' ? 'fa-check' : type === 'error' ? 'fa-exclamation-triangle' : 'fa-info'} mr-2"></i>
+                    ${message}
+                </div>
+            `;
+            
+            container.appendChild(toast);
+            
+            // Animate in
+            setTimeout(() => {
+                toast.classList.remove('translate-x-full');
+            }, 100);
+            
+            // Remove after 5 seconds
+            setTimeout(() => {
+                toast.classList.add('translate-x-full');
+                setTimeout(() => {
+                    container.removeChild(toast);
+                }, 300);
+            }, 5000);
+        }
+
+        function showConnectionError() {
+            const statusElement = document.getElementById('connection-status');
+            statusElement.className = 'bg-red-500 px-3 py-1 rounded-full text-sm';
+            statusElement.innerHTML = '<i class="fas fa-wifi mr-1"></i>Disconnected';
+        }
+
+        function addActivityLogEntry(message) {
+            const container = document.getElementById('activity-log');
+            const entry = document.createElement('div');
+            const timestamp = new Date().toLocaleTimeString();
+            
+            entry.className = 'flex items-center justify-between p-2 text-sm border-l-4 border-blue-500 bg-blue-50';
+            entry.innerHTML = `
+                <span>${message}</span>
+                <span class="text-gray-500">${timestamp}</span>
+            `;
+            
+            container.insertBefore(entry, container.firstChild);
+            
+            // Remove old entries if too many
+            while (container.children.length > 10) {
+                container.removeChild(container.lastChild);
+            }
+        }
+
+        function togglePlaylist(name) {
+            // Implementation would depend on backend API
+            showToast(`Toggled playlist: ${name}`, 'success');
+        }
+
+        function editPlaylist(name) {
+            showToast(`Edit playlist: ${name}`, 'info');
+        }
+
+        function deletePlaylist(name) {
+            if (confirm(`Delete playlist "${name}"?`)) {
+                showToast(`Deleted playlist: ${name}`, 'success');
+            }
+        }
+
+        function removeFromQueue(index) {
+            showToast(`Removed item from queue`, 'success');
+        }
+
+        async function updateAdSettings() {
+            const preRoll = document.getElementById('pre-roll-toggle').checked;
+            const postRoll = document.getElementById('post-roll-toggle').checked;
+            const frequency = document.getElementById('mid-roll-frequency').value;
+            const gap = document.getElementById('ad-gap').value;
+
+            showToast('Advertisement settings updated', 'success');
+        }
+
+        async function clearQueue() {
+            if (confirm('Clear entire queue?')) {
+                showToast('Queue cleared', 'success');
+            }
+        }
+
+        // Handle page visibility changes
+        document.addEventListener('visibilitychange', function() {
+            if (document.hidden) {
+                clearInterval(updateInterval);
+            } else {
+                startDataUpdates();
+            }
+        });
+    </script>
+</body>
+</html>

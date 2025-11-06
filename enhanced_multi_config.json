@@ -1,0 +1,331 @@
+{
+  "youtube": {
+    "api_key": "",
+    "stream_key": "",
+    "playlist_configs": [
+      {
+        "name": "Main Content",
+        "playlist_id": "PLnAweRQQBs3zcLjIfFUfWSc-_uslTbeBL",
+        "content_type": "regular",
+        "priority": 5,
+        "min_interval_minutes": 0,
+        "max_consecutive": 5,
+        "weight": 3.0,
+        "enabled": true
+      },
+      {
+        "name": "Advertisements",
+        "playlist_id": "",
+        "content_type": "advertisement",
+        "priority": 8,
+        "min_interval_minutes": 15,
+        "max_consecutive": 1,
+        "weight": 0.5,
+        "enabled": true
+      },
+      {
+        "name": "Promotional Content",
+        "playlist_id": "",
+        "content_type": "promo",
+        "priority": 6,
+        "min_interval_minutes": 45,
+        "max_consecutive": 1,
+        "weight": 0.3,
+        "enabled": true
+      },
+      {
+        "name": "Channel Intros",
+        "playlist_id": "",
+        "content_type": "intro",
+        "priority": 9,
+        "min_interval_minutes": 120,
+        "max_consecutive": 1,
+        "weight": 0.2,
+        "enabled": true
+      },
+      {
+        "name": "Intermission Content",
+        "playlist_id": "",
+        "content_type": "intermission",
+        "priority": 7,
+        "min_interval_minutes": 30,
+        "max_consecutive": 2,
+        "weight": 0.4,
+        "enabled": true
+      }
+    ]
+  },
+  "streaming": {
+    "ffmpeg_path": "ffmpeg",
+    "rtmp_url": "rtmp://a.rtmp.youtube.com/live2/",
+    "quality": "1080p",
+    "bitrate": "5000k",
+    "audio_bitrate": "128k",
+    "preset": "medium",
+    "crf": 23,
+    "fps": 60
+  },
+  "scheduler": {
+    "pre_roll_ad": true,
+    "mid_roll_frequency": 4,
+    "post_roll_ad": true,
+    "content_rotation": true,
+    "emergency_content_enabled": true,
+    "min_gap_between_ads_minutes": 10,
+    "adaptive_scheduling": true,
+    "peak_hours_multiplier": 1.5,
+    "off_peak_hours_multiplier": 0.8
+  },
+  "content_types": {
+    "regular": {
+      "min_duration": 60,
+      "max_duration": 3600,
+      "preferred_duration_range": [300, 1800],
+      "content_rating": "family_friendly"
+    },
+    "advertisement": {
+      "min_duration": 15,
+      "max_duration": 120,
+      "preferred_duration_range": [30, 60],
+      "call_to_action": true,
+      "silent_compatible": true
+    },
+    "promo": {
+      "min_duration": 30,
+      "max_duration": 300,
+      "preferred_duration_range": [60, 120],
+      "highlight_keywords": ["subscribe", "follow", "visit", "check out"]
+    },
+    "intro": {
+      "min_duration": 5,
+      "max_duration": 30,
+      "preferred_duration_range": [10, 20],
+      "branding_required": true
+    },
+    "intermission": {
+      "min_duration": 10,
+      "max_duration": 90,
+      "preferred_duration_range": [15, 45],
+      "background_music": true,
+      "visual_elements": true
+    }
+  },
+  "web": {
+    "enabled": true,
+    "host": "0.0.0.0",
+    "port": 8080,
+    "jwt_secret": "multi-playlist-streamer-secret-2025",
+    "dashboard_enabled": true,
+    "api_rate_limiting": true,
+    "max_requests_per_minute": 100
+  },
+  "telegram": {
+    "enabled": false,
+    "bot_token": "",
+    "chat_id": "",
+    "admin_users": [],
+    "notification_settings": {
+      "stream_start": true,
+      "stream_stop": true,
+      "errors": true,
+      "daily_summary": false
+    }
+  },
+  "discord": {
+    "enabled": false,
+    "webhook_url": "",
+    "mention_role_id": "",
+    "channel_config": {
+      "streaming_updates": "stream-updates",
+      "alerts": "stream-alerts",
+      "general": "general"
+    }
+  },
+  "monitoring": {
+    "health_check_interval": 60,
+    "alert_on_error": true,
+    "log_retention_days": 7,
+    "max_disk_usage_percent": 80,
+    "max_memory_usage_percent": 85,
+    "performance_monitoring": true,
+    "predictive_alerts": true
+  },
+  "cache": {
+    "redis_url": "redis://localhost:6379/0",
+    "cache_duration": 3600,
+    "enable_redis": true,
+    "cache_playlists": true,
+    "cache_video_metadata": true,
+    "max_cache_size_mb": 512
+  },
+  "database": {
+    "sqlite_path": "multi_playlist_streamer.db",
+    "backup_enabled": true,
+    "backup_interval_hours": 24,
+    "backup_retention_days": 30
+  },
+  "advertisements": {
+    "auto_generate_ads": true,
+    "ad_templates": [
+      {
+        "type": "subscribe_call",
+        "duration": 30,
+        "text": "Don't forget to subscribe for more content!",
+        "visual_style": "bright_colorful"
+      },
+      {
+        "type": "website_promo",
+        "duration": 45,
+        "text": "Visit our website for exclusive content and merchandise!",
+        "visual_style": "professional"
+      },
+      {
+        "type": "social_media",
+        "duration": 20,
+        "text": "Follow us on social media for updates and behind-the-scenes!",
+        "visual_style": "social_media"
+      }
+    ],
+    "ad_insertion_rules": {
+      "pre_roll_enabled": true,
+      "mid_roll_frequency": 4,
+      "post_roll_enabled": true,
+      "break_at_peak_content": false,
+      "avoid_ads_during_long_videos": true
+    }
+  },
+  "content_filtering": {
+    "age_restriction_filter": true,
+    "copyright_protection": true,
+    "content_scoring": {
+      "enabled": true,
+      "engagement_factors": ["view_count", "like_ratio", "comment_quality"],
+      "quality_thresholds": {
+        "minimum_views": 1000,
+        "minimum_like_ratio": 0.7
+      }
+    },
+    "blacklist": {
+      "enabled": false,
+      "keywords": [],
+      "video_ids": []
+    },
+    "whitelist": {
+      "enabled": false,
+      "video_ids": []
+    }
+  },
+  "performance": {
+    "parallel_downloads": 3,
+    "download_timeout_seconds": 300,
+    "stream_buffer_size": "2M",
+    "max_concurrent_streams": 1,
+    "optimize_for_bandwidth": true,
+    "adaptive_quality": {
+      "enabled": true,
+      "quality_levels": ["720p", "1080p"],
+      "auto_downgrade_on_slow_connection": true
+    }
+  },
+  "security": {
+    "api_key_encryption": true,
+    "stream_key_rotation": false,
+    "rate_limiting": {
+      "enabled": true,
+      "requests_per_hour": 1000,
+      "burst_limit": 50
+    },
+    "authentication": {
+      "web_dashboard": false,
+      "telegram_bot": true,
+      "api_endpoints": false
+    }
+  },
+  "backup": {
+    "local_backup": true,
+    "cloud_backup": false,
+    "backup_schedule": "daily",
+    "backup_retention_days": 30,
+    "included_data": [
+      "playlists",
+      "video_metadata",
+      "streaming_sessions",
+      "statistics"
+    ]
+  },
+  "customization": {
+    "overlay_settings": {
+      "logo_position": "top_right",
+      "logo_size": "small",
+      "text_overlay": {
+        "enabled": true,
+        "position": "bottom_left",
+        "content": "Now Playing: {title}",
+        "font_size": "medium",
+        "background_opacity": 0.7
+      },
+      "watermark": {
+        "enabled": false,
+        "content": "@YourChannel",
+        "position": "bottom_right",
+        "opacity": 0.5
+      }
+    },
+    "transition_effects": {
+      "enabled": true,
+      "fade_duration": 2,
+      "crossfade_enabled": true
+    }
+  },
+  "advanced_features": {
+    "machine_learning": {
+      "content_recommendation": false,
+      "optimal_ad_placement": false,
+      "audience_engagement_prediction": false
+    },
+    "analytics": {
+      "detailed_reporting": true,
+      "real_time_metrics": true,
+      "trend_analysis": true,
+      "export_formats": ["json", "csv", "pdf"]
+    },
+    "automation": {
+      "auto_restart_on_error": true,
+      "smart_queue_management": true,
+      "content_preloading": true,
+      "predictive_caching": false
+    }
+  },
+  "regional_settings": {
+    "timezone": "UTC",
+    "peak_hours": {
+      "start": "18:00",
+      "end": "23:00",
+      "days": ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+    },
+    "regional_content_restrictions": {
+      "enabled": false,
+      "restricted_regions": []
+    }
+  },
+  "notification_channels": {
+    "email": {
+      "enabled": false,
+      "smtp_server": "",
+      "smtp_port": 587,
+      "username": "",
+      "password": "",
+      "recipients": []
+    },
+    "webhook": {
+      "enabled": false,
+      "urls": []
+    },
+    "sms": {
+      "enabled": false,
+      "provider": "",
+      "api_key": "",
+      "phone_numbers": []
+    }
+  }
+}
